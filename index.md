@@ -67,7 +67,7 @@ By the end of the course, students will be able to:
 | 9 | LLM Training | In-class Hackathon | [Decentralized Reinforcement Learning over the Internet](/hackathon/2/) |
 | 10 | LLM Inference | Lecture | [LLM Inference Systems A–Z: Performance Optimization](/lectures/week-10/Lecture10_Inference_Optimization.pdf) |
 | 11 | LLM Inference | In-class Hackathon | Agentic LLM-inference Infrastructure Development and Optimization |
-| 12 | Agentic Workloads | Lecture | Agentic AI Workloads and Infrastructure |
+| 12 | Agentic Workloads | Lecture | [Agentic Systems](/lectures/week-12/Agentic_Systems_Lecture.pdf) |
 | 13 | Agentic Workloads | In-class Hackathon | Agentic Workload Infrastructure Development and Optimization |
 | 14 | LLM Industry Project | Kickoff | [Final Course Project: topics, requirements, and evaluation](/projects/) |
 
