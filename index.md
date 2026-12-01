@@ -19,6 +19,12 @@ description: A hands-on Machine Learning Systems course on GPU/NPU architecture,
 
 <div class="course-content wrap" markdown="1">
 
+## Final project announced {#final-project}
+
+Prof. Chen has announced the final course project. Choose one of six industry research topics or propose your own. For a self-proposed topic, email Professor Chen and cc Professors Xu and Shang by **Friday, 4 December**, and obtain written approval from the instructors. Leaderboards for the six industry topics will go live on **5–6 December**. Submit your project by **6:30 pm on 16 December**; the poster session is also on **16 December**.
+
+[Read the final project requirements and download the materials](/projects/).
+
 ## Course overview {#overview}
 
 AI Infrastructure (also known as Machine Learning Systems) examines how algorithms, systems software, and hardware are co-designed to make AI workloads efficient, scalable, and reliable. The course covers the full stack: GPU and NPU architecture, memory hierarchies, communication systems, accelerator programming, compilers and runtimes, large model (LM) distributed training and inference.
@@ -27,7 +33,7 @@ The course is hands-on and engineering-driven. Lectures establish architectural 
 
 A recurring theme is agentic AI for systems development. Students will explore multi-agent workflows for accelerator profiling, kernel generation and optimization, experiment management, and training and inference infrastructure. The goal is to understand both what these workflows can automate and how their outputs should be evaluated and verified.
 
-The course will also feature industry-defined project opportunities. Candidate topics may be contributed by AI-infrastructure organizations, such as Huawei, Tencent, and ByteDance. Final partners, topics, awards, research opportunities, and internships are subject to confirmation and will be announced through the course website.
+The [final course project](/projects/) offers six industry research topics and a self-proposed option. The project page provides the hardware requirements, evaluation rules, scoring criteria, and deadlines.
 
 We believe the future of AI infrastructure development should not be limited to a small number of highly specialized engineers inside large organizations. By combining systems thinking, engineering practice, and agentic methods, students will learn to build and optimize sophisticated AI systems while developing the judgment needed to validate correctness, performance, and reliability.
 
@@ -63,7 +69,7 @@ By the end of the course, students will be able to:
 | 11 | LLM Inference | In-class Hackathon | Agentic LLM-inference Infrastructure Development and Optimization |
 | 12 | Agentic Workloads | Lecture | Agentic AI Workloads and Infrastructure |
 | 13 | Agentic Workloads | In-class Hackathon | Agentic Workload Infrastructure Development and Optimization |
-| 14 | LLM Industry Project | Kickoff | LLM Industry Project Kickoff |
+| 14 | LLM Industry Project | Kickoff | [Final Course Project: topics, requirements, and evaluation](/projects/) |
 
 ## Assessment {#assessment}
 
