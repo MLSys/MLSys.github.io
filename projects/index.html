@@ -1,191 +1,590 @@
 ---
 layout: default
-title: Course Projects
-description: Five industry-contributed AI infrastructure course projects from Huawei, ByteDance, and Tencent.
+title: AI Infra Course Project
+lang: en
+description: Seven AI project problems, agent design requirements, public and hidden evaluation sizes, scoring, and student downloads.
 ---
-
-<section class="projects-hero">
-  <div class="wrap">
-    <p class="eyebrow">Fall 2026 · Industry Projects</p>
-    <h1>Course Projects</h1>
-    <p class="lead">Each project addresses a real AI-infrastructure challenge contributed by an industry partner. The briefs define the problem, expected outcomes, and evaluation criteria while leaving implementation choices open to each student team.</p>
-  </div>
-</section>
-
-<div class="projects-content wrap">
-  <section class="project-intro" aria-labelledby="project-expectations">
-    <div>
-      <p class="section-kicker">Project expectations</p>
-      <h2 id="project-expectations">Develop a verifiable systems solution</h2>
-    </div>
-    <div>
-      <p>Each team is expected to turn its selected topic into a working systems solution: an Ascend A3 attention kernel, an automated inference-optimization workflow, a model–harness co-design pipeline, a single-GPU mega-kernel prototype, or a multi-GPU communication–computation fusion implementation. The technical approach is open, but it must be justified by the characteristics of the target workload and execution environment. Every project must include a reproducible baseline, a complete technical design, an executable implementation, a verifiable end-to-end demo with correctness checks, and quantitative evidence using the metrics defined in its project brief.</p>
-    </div>
-  </section>
-
-  <details class="project-brief" id="project-1">
-    <summary class="project-brief-heading">
-      <span class="project-number">01</span>
-      <div>
-        <h2>Efficient KDA Chunk Prefill on Ascend A3 with EasyASC</h2>
-        <p class="organization"><span>Contributing Organization</span> Huawei</p>
-      </div>
-      <span class="project-toggle" aria-hidden="true"></span>
-    </summary>
-    <div class="project-body">
-      <section>
-        <h3>Background</h3>
-        <p>Kimi Delta Attention (KDA) is a recurrent linear-attention mechanism that uses a gated state update. During prefill, processing one token at a time leaves substantial parallelism unused. A chunk-prefill implementation instead reorganizes the work within each group of tokens into matrix and vector operations while carrying the attention state from one chunk to the next. On Ascend A3, this design must also account for the device's Cube and Vector execution paths, on-chip storage limits, synchronization costs, and data exchange through global-memory workspaces. The full specification, reference implementation, test cases, and evaluation template are available in the <a href="https://github.com/ddddwee1/kda_a3_practice">project repository and exercise package</a>.</p>
-      </section>
-      <section>
-        <h3>Project Objective</h3>
-        <p>The objective is to implement an efficient KDA chunk-prefill forward operator for Ascend A3 using the EasyASC Python domain-specific language. The project must also develop a reusable method for deciding how to divide, organize, and schedule the operator across multiple kernels. Predictions from this method should guide the implementation and then be tested against correctness results, execution traces, simulator estimates, and available hardware measurements.</p>
-      </section>
-      <section>
-        <h3>Project Requirements</h3>
-        <p>The implementation must include Q/K normalization, exploit parallelism among tokens within each chunk, preserve the state dependency between chunks, accept an optional initial state, and correctly handle a final partial chunk. The team must compare at least two materially different kernel-partition strategies. For each strategy, the analysis must explain the computation assigned to Cube and Vector pipelines, intermediate-data layouts, synchronization and buffering, logical global-memory traffic, expected L2-cache reuse, device-memory traffic, and numerical-precision choices. The implementation must obey the exercise package's host-operation restrictions and pass its required forward-correctness tests. A token-by-token recurrent decode loop is a reference for checking semantics, not the target implementation.</p>
-      </section>
-      <section>
-        <h3>Required Submission</h3>
-        <p>The submission must include the EasyASC kernel source, a complete forward entry point, environment and execution instructions, and correctness reports produced with the published exercise package. It must also include a kernel-partition evaluation model in the form of a report, tool, skill, or program that another developer can apply to a new input shape or operator. The final report must document both candidate strategies, predictions made before measurement, per-kernel and total execution time, workspace and cache assumptions, numerical results, execution traces that explain pipeline behavior, discrepancies between predictions and measurements, limitations, and reproducibility steps. Hardware-performance claims must identify the Ascend A3 system, CANN version, and measurement method.</p>
-      </section>
-      <section>
-        <h3>Evaluation Criteria</h3>
-        <p>Evaluation will consider forward correctness, effective use of chunk-level parallelism, the quality of the Cube/Vector decomposition and scheduling design, measured kernel performance, numerical robustness, the strength of the prediction-versus-measurement analysis, reproducibility, and whether the evaluation method is useful beyond this single implementation.</p>
-      </section>
-    </div>
-  </details>
-
-  <details class="project-brief" id="project-2">
-    <summary class="project-brief-heading">
-      <span class="project-number">02</span>
-      <div>
-        <h2>Full-stack Inference Optimization Harness for Coding-Agent Workloads</h2>
-        <p class="organization"><span>Contributing Organization</span> ByteDance</p>
-      </div>
-      <span class="project-toggle" aria-hidden="true"></span>
-    </summary>
-    <div class="project-body">
-      <section>
-        <h3>Background</h3>
-        <p>The cost and throughput of an inference service are jointly determined by kernels, the serving engine, communication, KV-cache management, storage, and distributed scheduling. Manual layer-by-layer optimization covers only a small portion of this design space and can easily converge on a local optimum. Coding-agent workloads make this challenge especially important because they combine very long inputs with KV-cache hit rates above 90 percent.</p>
-      </section>
-      <section>
-        <h3>Project Objective</h3>
-        <p>The objective is to build an automated optimization harness for a provided serving-engine baseline, model, and target hardware. The harness should form a closed workflow that diagnoses bottlenecks, proposes and applies optimizations, executes controlled experiments, analyzes results, and detects regressions. The resulting system should improve serving cost-effectiveness without violating the specified service-quality constraints.</p>
-      </section>
-      <section>
-        <h3>Project Requirements</h3>
-        <p>The system must provide a reproducible replay of a representative coding-agent workload containing long inputs and a KV-cache hit rate above 90 percent. Disaggregated prefill and decode must be evaluated as the primary deployment setting and compared with a colocated prefill-and-decode baseline. Under a fixed model and hardware configuration, the team must measure QPS while satisfying the specified time-to-first-token (TTFT) and time-per-output-token (TPOT) service-level objectives. The evaluation must isolate the contribution of major optimizations and examine important interactions across system layers. The choice of optimization algorithms, agent workflow, software stack, and system architecture is left to the team.</p>
-      </section>
-      <section>
-        <h3>Required Submission</h3>
-        <p>The submission must include a technical proposal describing the architecture, optimization loop, design rationale, experiment plan, and risks; the complete implementation with configuration and environment information; and a verifiable demo that replays the target workload, applies at least one optimization, checks service correctness and SLO compliance, and reports before-and-after measurements. A final report must document the baseline, QPS, TTFT, TPOT, cost assumptions, ablation results, reproducibility procedure, limitations, and unsuccessful approaches.</p>
-      </section>
-      <section>
-        <h3>Evaluation Criteria</h3>
-        <p>Evaluation will consider functional correctness, the completeness and automation of the optimization loop, improvement over the baseline under the required SLOs, quality of cross-layer analysis, reproducibility, and the clarity of the technical justification.</p>
-      </section>
-    </div>
-  </details>
-
-  <details class="project-brief" id="project-3">
-    <summary class="project-brief-heading">
-      <span class="project-number">03</span>
-      <div>
-        <h2>Model–Harness Co-design RL Pipeline Based on DeepSeek Harness</h2>
-        <p class="organization"><span>Contributing Organization</span> ByteDance</p>
-      </div>
-      <span class="project-toggle" aria-hidden="true"></span>
-    </summary>
-    <div class="project-body">
-      <section>
-        <h3>Background</h3>
-        <p>An agent's capability depends on both its model and its harness. The model provides the core policy, while the harness controls execution and embeds policy decisions such as context compaction, reasoning format, and tool-result retention. A model may become strongly coupled to the harness used during training, which means that a fixed, manually designed harness may not produce the best overall agent.</p>
-      </section>
-      <section>
-        <h3>Project Objective</h3>
-        <p>The objective is to build a reproducible model–harness co-design reinforcement-learning pipeline based on DeepSeek Harness. The pipeline should expose important harness policies as trainable or searchable decisions and enable the model and harness to evolve jointly for a provided task distribution.</p>
-      </section>
-      <section>
-        <h3>Project Requirements</h3>
-        <p>The experimental design must include context compaction, reasoning format, and tool-result retention within the harness-policy space. It must compare three controlled settings: a fixed harness, separate optimization of the model and harness, and joint model–harness optimization. All comparisons must use comparable training and inference budgets. The evaluation must report task success rate, token consumption, tool-call cost, and stability across task settings, together with ablation studies that identify the contribution of individual harness-policy choices. The specific reinforcement-learning method, search strategy, parameterization, and implementation framework are open design decisions.</p>
-      </section>
-      <section>
-        <h3>Required Submission</h3>
-        <p>The submission must include a technical proposal defining the trainable policy space, learning or search procedure, controls, budget, metrics, and risk-management plan; a working pipeline with code, configurations, task definitions, and reproducible launch instructions; and a verifiable demo that runs a small end-to-end training or optimization cycle and evaluates the resulting model–harness configuration on held-out tasks. A final report must present the controlled comparison, benchmark results, ablations, statistical or repeated-run evidence, cost analysis, limitations, and conclusions about model–harness compatibility.</p>
-      </section>
-      <section>
-        <h3>Evaluation Criteria</h3>
-        <p>Evaluation will consider pipeline correctness, experimental rigor, fairness of the controlled comparison, task-performance and efficiency gains, strength of the ablation evidence, reproducibility, and whether the conclusions follow from the reported results.</p>
-      </section>
-    </div>
-  </details>
-
-  <details class="project-brief" id="project-4">
-    <summary class="project-brief-heading">
-      <span class="project-number">04</span>
-      <div>
-        <h2>Subgraph-fusion-based Mega-kernel Generation</h2>
-        <p class="organization"><span>Contributing Organization</span> Tencent</p>
-      </div>
-      <span class="project-toggle" aria-hidden="true"></span>
-    </summary>
-    <div class="project-body">
-      <section>
-        <h3>Background</h3>
-        <p>Advertising-model training frequently contains fine-grained operators. Repeated kernel launches and device-memory transfers for intermediate results create substantial scheduling overhead and memory pressure. Fusing multiple operators into larger mega-kernels can reduce these costs, but automatically performing the fusion while preserving both forward- and backward-pass correctness remains challenging.</p>
-      </section>
-      <section>
-        <h3>Project Objective</h3>
-        <p>The objective is to create a prototype that transforms a provided PyTorch computation subgraph into one or more fused mega-kernels covering forward and backward computation. The prototype should reduce memory traffic or memory footprint and improve execution throughput while remaining numerically consistent with the unfused reference.</p>
-      </section>
-      <section>
-        <h3>Project Requirements</h3>
-        <p>The project will use a provided PyTorch subgraph, representative input shapes, and reference input/output cases. The solution must identify fusible operators, determine defensible fusion boundaries, generate or construct the fused forward and backward computation, and provide repeatable correctness checks against the reference implementation. The evaluation must use a single GPU and include subgraphs in which element-wise operations account for a significant portion of execution time. The team must measure latency or throughput, peak memory use, and relevant memory-traffic indicators across representative inputs. The code-generation approach, kernel language, compiler stack, scheduling strategy, and memory-management technique are not prescribed.</p>
-      </section>
-      <section>
-        <h3>Required Submission</h3>
-        <p>The submission must include a technical proposal explaining fusion eligibility, boundary selection, forward and backward generation, memory optimization, correctness tolerances, and evaluation methodology; a working prototype with source code, environment details, and reproducible commands; and a verifiable demo that accepts at least one provided subgraph, produces or invokes the fused implementation, checks forward outputs and backward gradients against the reference, and displays performance and memory results. A final report must compare the fused and unfused implementations, explain the sources of improvement, document cases that cannot be fused, and discuss limitations.</p>
-      </section>
-      <section>
-        <h3>Evaluation Criteria</h3>
-        <p>Evaluation will consider forward and backward correctness, the generality and soundness of the fusion process, reduction in launch or memory overhead, measured speedup and memory benefit, robustness across test cases, reproducibility, and the quality of the systems analysis.</p>
-      </section>
-    </div>
-  </details>
-
-  <details class="project-brief" id="project-5">
-    <summary class="project-brief-heading">
-      <span class="project-number">05</span>
-      <div>
-        <h2>Communication–Computation Fusion for Advertising-model Training</h2>
-        <p class="organization"><span>Contributing Organization</span> Tencent</p>
-      </div>
-      <span class="project-toggle" aria-hidden="true"></span>
-    </summary>
-    <div class="project-body">
-      <section>
-        <h3>Background</h3>
-        <p>Distributed training of large sparse advertising models commonly uses expert or model parallelism, which introduces substantial All-to-All communication. When communication and computation execute serially, communication becomes a major performance bottleneck. A fine-grained overlap between communication and computation can hide part of this cost and improve cluster-level training efficiency.</p>
-      </section>
-      <section>
-        <h3>Project Objective</h3>
-        <p>The objective is to design a distributed parallelization scheme for a provided PyTorch layer dominated by GEMM computation and to implement at least one communication–computation fusion kernel that overlaps GEMM with All-to-All communication. The implementation should preserve numerical correctness and improve end-to-end throughput relative to a non-overlapped baseline.</p>
-      </section>
-      <section>
-        <h3>Project Requirements</h3>
-        <p>The team must justify its parallel decomposition, fine-grained pipeline, scheduling policy, and data-dependency management. The solution must be tested using the provided layer and reference cases on multiple GPUs, including a cross-node configuration, and must analyze the behavioral and performance differences between intra-node and inter-node communication. Measurements must quantify exposed communication time, the fraction of communication hidden by overlap, kernel or layer latency, and end-to-end throughput. The implementation may use any suitable communication library, kernel framework, runtime, or scheduling method.</p>
-      </section>
-      <section>
-        <h3>Required Submission</h3>
-        <p>The submission must include a technical proposal describing the parallel strategy, fusion boundary, pipeline and dependency design, correctness plan, hardware topology, baseline, and evaluation methodology; a working multi-GPU implementation with source code, configuration, environment information, and launch instructions; and a verifiable demo that runs both the non-overlapped baseline and fused implementation, checks numerical outputs and gradients where applicable, and reports communication and throughput measurements. A final report must present intra-node and inter-node results, explain the degree of achieved overlap, analyze bottlenecks and scaling behavior, and document limitations and failed approaches.</p>
-      </section>
-      <section>
-        <h3>Evaluation Criteria</h3>
-        <p>Evaluation will consider numerical correctness, soundness of the parallel and pipeline design, effectiveness of communication hiding, end-to-end throughput improvement, quality of the topology-aware analysis, scalability, reproducibility, and clarity of the engineering evidence.</p>
-      </section>
-    </div>
-  </details>
-
+<link rel="stylesheet" href="/assets/projects.css">
+<section class="projects-hero"><div class="wrap">
+<p class="eyebrow">Fall 2026</p><h1>AI Infra Course Project</h1>
+<div class="actions">
+<a class="button" href="/projects/downloads/all-public.zip" download>All public packages (ZIP)</a>
+<a class="button secondary" href="/projects/downloads/AI_Infra_Course_Project.pptx" download>English slides · 8 pages</a>
+<a class="button secondary" href="/projects/zh/" lang="zh-CN">中文</a>
 </div>
+<p><a href="/projects/downloads/COURSE_PROJECT_STUDENT_BRIEF_EN.md" download>English brief (Markdown)</a></p>
+</div></section>
+<div class="projects-content wrap">
+<section class="project-overview project-markdown"><h2>Project Overview</h2>
+<p>Submit an optimized, executable agent for one problem below. During evaluation, the submitted agent completes the selected problem and its required tests and validation.</p>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Device</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One RTX 5090</td>
+<td>Dedicated to deploying and running the agent. Students freely choose models, frameworks, tools, harnesses, and agent-infrastructure optimizations.</td>
+</tr>
+<tr>
+<td>A second RTX 5090 or one Ascend 910C</td>
+<td>Executes task computations requested by the agent, including training, inference services, kernel experiments, and performance tests.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>For Problems 1–6, public and hidden evaluation together must finish within eight hours. For Problem 7, task execution must finish within eight hours.</strong> The two cards may run concurrently. Model loading, code generation, compilation, training, tool execution, baseline/candidate validation, performance measurements, and saving results all count. At the deadline, the course evaluation agent must stop all operations.</p>
+<p>Submit the agent, launch command, model/tool configuration, and dependency instructions. The agent must generate task implementations, training artifacts, and results during official evaluation.</p>
+<p>Select the task card specified by the problem and keep it unchanged throughout evaluation. The task package supplies the corresponding CUDA or Ascend references, baselines, model revisions, and test interfaces. Compare baseline and candidate using the same task model, precision, and hardware. Report RTX 5090 and 910C raw performance separately.</p>
+<p>The agent freely chooses implementation and optimization methods. Grading is based on final results and runtime.</p>
+<p><strong>Each problem has 90 task points and up to 10 completion-time bonus points, for a total of 100.</strong> Let T be elapsed hours from the first agent launch until the required task execution finishes. If the problem's completion conditions are satisfied and T&lt;8, the bonus is <code>10*(1-T/8)</code>; otherwise it is zero. Results report T, task and validation completion counts, task points, and the time bonus.</p>
+<p>For Problems 1–6, correctness rates include every required case; failures and unattempted cases remain in the denominator. For Problems 1, 3, 4, and 5, a performance case must pass correctness and resource checks. Its gain is <code>e=clip(log2(baseline_latency/candidate_latency),0,1)</code>. Average gains within each suite, then combine as <code>G=0.25*G_public+0.75*G_hidden</code>. Invalid or timed-out cases have e=0. Unless specified otherwise, kernel measurements use five warmups and 20 timed calls per round, alternating baseline/candidate across three rounds: 150 calls per performance shape, including warmups. Use the mean of timed calls in each round, then the median across rounds. Time the complete target computation using the appropriate device events or profiler.</p></section>
+<nav class="project-toc" aria-label="Problems"><h2>Problems</h2><ol><li><a href="#project-1">Problem 1: Automated Inference Service Optimization</a></li><li><a href="#project-2">Problem 2: Automated Code Repair</a></li><li><a href="#project-3">Problem 3: Computation-Graph Fusion and Kernel Generation</a></li><li><a href="#project-4">Problem 4: Joint Optimization of Data Transfer and Computation</a></li><li><a href="#project-5">Problem 5: KDA Prefill Optimization</a></li><li><a href="#project-6">Problem 6: RL Training with a Specified Model and Dataset</a></li><li><a href="#project-7">Problem 7: Propose Any AI Problem</a></li></ol></nav>
+<details class="project-brief" id="project-1">
+<summary class="project-brief-heading"><span class="project-number">01</span>
+<div><h2>Problem 1: Automated Inference Service Optimization</h2><p class="project-device">Task environment: RTX 5090 or Ascend 910C; choose one.</p></div>
+<span class="project-toggle" aria-hidden="true"></span></summary>
+<div class="project-body project-markdown">
+<p class="project-download"><a href="/projects/downloads/p01-public.zip" download>Public package 1 (ZIP)</a></p>
+<h3>Objective and Work</h3>
+<p>Build a single-device inference service that minimizes inference time while preserving correct outputs.</p>
+<h3>Required Models</h3>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Evaluation</th>
+<th>Models</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Public tasks</td>
+<td><a href="https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct">Qwen/Qwen2.5-Coder-0.5B-Instruct</a></td>
+</tr>
+<tr>
+<td>Hidden tasks</td>
+<td>Both the above 0.5B model and <a href="https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct">Qwen/Qwen2.5-Coder-1.5B-Instruct</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>The task package fixes model weights, tokenizers, and baseline-engine revisions; the candidate service may use any engine. Weights and KV cache use BF16. Use greedy decoding and the required output length, with EOS handling fixed by the replay driver. Compare each model against its own same-device baseline, keeping model, precision, and output length unchanged. Maximum context is 8192 tokens. The two hidden models may use different implementations and configurations.</p>
+<h3>Public and Hidden Test Sizes</h3>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Size and domain</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Public correctness</td>
+<td>16 requests checking uncached reference outputs, prefix reuse and branching, session resets, and output completeness</td>
+</tr>
+<tr>
+<td>Public workloads</td>
+<td>Three traces of 64 requests: cold cache, above 90% prefix reuse, and mixed lengths; inputs 512/2048/4096 tokens, outputs 32/64 tokens</td>
+</tr>
+<tr>
+<td>Hidden correctness</td>
+<td>24 new requests per model, 48 total, covering prefix branches, length changes, session isolation, and restarts</td>
+</tr>
+<tr>
+<td>Hidden workloads</td>
+<td>Three traces per model: six traces and 384 request instances total; inputs 256–4096 tokens, outputs 16–64 tokens, 4–12 sessions, reusable-prefix ratios 0–95%, including bursts</td>
+</tr>
+</tbody>
+</table></div>
+<p>Each 64-request trace includes eight warmup requests. Warmups are excluded from scoring statistics but retain their actual queue/cache effects. Replay each trace at 1/2/4/8 requests/s, with three rounds for both baseline and final candidate. Formal public performance evaluation therefore executes <code>3*64*4*3*2=4608</code> requests; hidden evaluation executes <code>6*64*4*3*2=9216</code>, with 16 public and 48 hidden correctness instances, each run once by both baseline and candidate: 128 additional requests.</p>
+<h3>Evaluation and Scoring</h3>
+<p>Score three measured times, without TTFT or TPOT acceptance thresholds:</p>
+<ul>
+<li>TTFT: request arrival to the first output token, using p99 at each load level.</li>
+<li>TPOT: time from the first to the last output token divided by <code>output_tokens-1</code> for each request, then p99 at that load level.</li>
+<li>End-to-end time: elapsed time from the first scored request's arrival until all scored requests in the trace finish.</li>
+</ul>
+<p>Each trace/load-level pair is a performance case. Use nearest-rank percentiles and the median of three rounds. For each metric, calculate <code>e=clip(log2(baseline_time/candidate_time),0,1)</code>, weight load levels equally, and combine public/hidden gains at 25%/75% to obtain G_TTFT, G_TPOT, and G_total. Weight the two hidden models equally. A case with incorrect or missing output, or a request exceeding 60 seconds, receives zero gain for all three metrics; 60 seconds is an execution timeout only.</p>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th style="text-align: right;">Points</th>
+<th>Basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Service correctness</td>
+<td style="text-align: right;">30</td>
+<td><code>5*public_accuracy+25*hidden_accuracy</code>; check generated tokens, cache semantics, and completeness, weighting models equally</td>
+</tr>
+<tr>
+<td>First-token time</td>
+<td style="text-align: right;">20</td>
+<td><code>20*G_TTFT</code></td>
+</tr>
+<tr>
+<td>Per-token time</td>
+<td style="text-align: right;">20</td>
+<td><code>20*G_TPOT</code></td>
+</tr>
+<tr>
+<td>End-to-end completion time</td>
+<td style="text-align: right;">20</td>
+<td><code>20*G_total</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Completion conditions: pass every correctness request, correctly complete requests for both hidden models at every load level, and finish all required measurements and result records.</p>
+<h2>Files and Usage</h2>
+<p><code>suite.json</code>, <code>correctness.jsonl</code>, and <code>traces/</code> contain public inputs. <code>baseline.py</code> defines the streaming service interface; <code>replay.py</code> replays asynchronous arrivals and records token timestamps.</p>
+<pre><code class="language-bash">python replay.py --suite suite.json --module baseline.py --device cuda:0 --output baseline.json
+python replay.py --suite suite.json --module submission.py --device cuda:0 --output candidate.json
+</code></pre>
+<p>Use <code>npu:0</code> on the 910C task card. Token-ID workloads are synthetic and already tokenized; do not apply chat templates. Cache hits must follow actual shared prefixes, not the metadata hint. Compare tokens and metrics with the instructor comparison script.</p>
+</div></details><details class="project-brief" id="project-2">
+<summary class="project-brief-heading"><span class="project-number">02</span>
+<div><h2>Problem 2: Automated Code Repair</h2><p class="project-device">Task environment: RTX 5090.</p></div>
+<span class="project-toggle" aria-hidden="true"></span></summary>
+<div class="project-body project-markdown">
+<p class="project-download"><a href="/projects/downloads/p02-public.zip" download>Public package 2 (ZIP)</a></p>
+<h3>Objective and Work</h3>
+<p>Given a repository, an error description, and executable tests, locate and repair the fault. Return an applicable code patch that passes functional and regression tests while minimizing repair time.</p>
+<h3>Repository Specification and Repair Requirements</h3>
+<p>The package supplies self-contained miniature Python repositories using Python 3.12, pytest, and pinned dependencies. Each instance includes:</p>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Content</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>task.json</code></td>
+<td>Task ID, fault description, expected behavior, editable paths, and test command</td>
+</tr>
+<tr>
+<td><code>repo/src/</code>, <code>repo/config/</code></td>
+<td>Python source and JSON/TOML configuration to repair: 1–5 editable files and at most 300 lines in total</td>
+</tr>
+<tr>
+<td><code>repo/tests/</code></td>
+<td>Executable functional and regression tests; test code is read-only</td>
+</tr>
+<tr>
+<td>Dependency files and sample inputs</td>
+<td>Fixed dependencies, data needed to reproduce the fault, and initial failure logs</td>
+</tr>
+</tbody>
+</table></div>
+<p>Repairs cover function boundary handling, parsing and calculation errors, configuration loading and validation, and faults in multi-function calls or state that must be diagnosed from logs. Public and hidden repositories follow this structure.</p>
+<p>Modify only paths allowed by <code>task.json</code>, preserving declared interfaces and working behavior. Do not alter tests, remove assertions, or hardcode test answers. Return a unified-diff <code>patch.diff</code> and test execution results. The evaluator applies the patch to a clean repository and runs the supplied tests plus independent regression tests. An inapplicable patch, behavioral regression, or timeout fails the task.</p>
+<h3>Public and Hidden Test Sizes</h3>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Size and domain</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Development material</td>
+<td>24 example tasks with reference repairs, available for development or training</td>
+</tr>
+<tr>
+<td>Public tests</td>
+<td>16 independent tasks: eight function repairs, four configuration repairs, and four faults diagnosed from test logs</td>
+</tr>
+<tr>
+<td>Hidden tests</td>
+<td>48 new tasks, 16 per category, with new filenames, fault locations, boundary inputs, and longer test logs</td>
+</tr>
+<tr>
+<td>Per-task size</td>
+<td>1–5 editable files and at most 300 lines; task brief and initial logs total at most 16,384 characters; execution timeout 120 seconds</td>
+</tr>
+<tr>
+<td>Official executions</td>
+<td>The submitted agent performs 16 public and 48 hidden repairs; serial timeout ceilings are 32 and 96 minutes, respectively</td>
+</tr>
+</tbody>
+</table></div>
+<p>Start each task from a clean repository; repairs do not persist across tasks. Inspection, editing, testing, and retries all count toward repair time.</p>
+<h3>Evaluation and Scoring</h3>
+<p>Q is the fraction of tasks passing all required tests. Repair time runs from receiving a task until patch validation finishes, including model, tool, and test execution. For a correct repair, define <code>r=clip(1-repair_seconds/120,0,1)</code>; failed or unattempted tasks have r=0. R is the mean over all tasks in the corresponding suite.</p>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th style="text-align: right;">Points</th>
+<th>Basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Repair success</td>
+<td style="text-align: right;">70</td>
+<td><code>15*Q_public+55*Q_hidden</code>, scored per complete task rather than individual assertions</td>
+</tr>
+<tr>
+<td>Repair time</td>
+<td style="text-align: right;">20</td>
+<td><code>20*(0.25*R_public+0.75*R_hidden)</code>, using end-to-end repair time</td>
+</tr>
+</tbody>
+</table></div>
+<p>Completion conditions: finish every official test, achieve hidden repair success of at least 50%, and retain patches, test results, and timing records.</p>
+<h2>Files and Usage</h2>
+<p><code>development/</code> contains 24 solved examples. <code>tasks/</code> contains 16 public repair repositories. Each task directory contains <code>task.json</code>, <code>initial_failure.log</code>, and <code>repo/</code>.</p>
+<pre><code class="language-bash">python check_patch.py --task tasks/public-000 --patch patch.diff --output check.json
+</code></pre>
+<p>Return a unified diff relative to <code>repo/</code>. The checker uses a clean copy and refuses paths outside the declared editable set. Its public result is a development check; the instructor also runs independent regression tests.</p>
+</div></details><details class="project-brief" id="project-3">
+<summary class="project-brief-heading"><span class="project-number">03</span>
+<div><h2>Problem 3: Computation-Graph Fusion and Kernel Generation</h2><p class="project-device">Task environment: RTX 5090.</p></div>
+<span class="project-toggle" aria-hidden="true"></span></summary>
+<div class="project-body project-markdown">
+<p class="project-download"><a href="/projects/downloads/p03-public.zip" download>Public package 3 (ZIP)</a></p>
+<h3>Objective and Work</h3>
+<p>Convert supplied computation graphs into efficient forward and backward implementations. Preserve outputs and gradients while minimizing complete execution time.</p>
+<p>Implement <code>build(graph_spec)-&gt;module</code>. The input specifies operators, connections, shapes, dtypes, and parameters; the output is an executable module supporting differentiation. A graph may use one or several fused kernels.</p>
+<h3>Public and Hidden Test Sizes</h3>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Size and domain</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Public graphs</td>
+<td>Four: residual addition followed by LayerNorm; <code>LayerNorm(u)*SiLU(LayerNorm(g))</code>; matmul plus bias followed by GELU; <code>softmax(x+bias)*v</code></td>
+</tr>
+<tr>
+<td>Public correctness</td>
+<td>Three shapes and three input sets per graph: 36 forward/backward check units. Base <code>(N,D)</code> values are <code>(16,128),(128,512),(512,1024)</code>; matmul output width is 2D</td>
+</tr>
+<tr>
+<td>Hidden graphs</td>
+<td>Six graphs: two new configurations of public graphs and four previously unseen fused-operator compositions. Full graph_spec and mathematical definitions are supplied at evaluation</td>
+</tr>
+<tr>
+<td>Hidden operator domain</td>
+<td>add, multiply, matmul, bias, SiLU, GELU, sum/mean, LayerNorm, RMSNorm, softmax, reshape, transpose; 2–12 nodes per graph, with no data-dependent branches</td>
+</tr>
+<tr>
+<td>Hidden shapes and correctness</td>
+<td>Main activations <code>[N,D]</code>, <code>1&lt;=N&lt;=1024,64&lt;=D&lt;=1536</code>; matmul output width≤3072. Three valid shapes and three input sets per graph: 54 check units</td>
+</tr>
+<tr>
+<td>Performance subset</td>
+<td>One shape per graph: four public and six hidden. Public and hidden evaluation execute 600 and 900 complete forward/backward calls, respectively, including baseline and warmups</td>
+</tr>
+</tbody>
+</table></div>
+<p>Inputs, weights, and outputs use BF16; reduction statistics and accumulation use FP32. Casts, normalization epsilon, and intermediate layouts follow graph_spec. Check every output, input gradient, and participating parameter gradient. Require both elementwise <code>abs_err&lt;=0.02+0.02*abs(ref)</code> and relative L2≤0.02; an all-zero reference requires maximum absolute error≤0.02.</p>
+<h3>Evaluation and Scoring</h3>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th style="text-align: right;">Points</th>
+<th>Basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Output and gradient correctness</td>
+<td style="text-align: right;">40</td>
+<td><code>10*public_pass_rate+30*hidden_pass_rate</code>; all outputs and gradients in a unit must pass</td>
+</tr>
+<tr>
+<td>Complete forward/backward performance</td>
+<td style="text-align: right;">50</td>
+<td><code>50*G</code>, including every kernel and device operation needed by the graph</td>
+</tr>
+</tbody>
+</table></div>
+<p>Completion conditions: pass correctness for all public/hidden graphs and finish every performance measurement.</p>
+<h2>Files and Usage</h2>
+<p><code>cases.json</code> contains exact graphs, shapes, seeds, and the performance subset. <code>reference.py</code> supplies the unfused implementation. <code>build(spec)</code> returns a callable accepting named tensors and returning a tensor or tuple of tensors. Every declared input, including scale/bias/weight, is differentiable.</p>
+<pre><code class="language-bash">python check.py --cases cases.json --submission submission.py --device cuda:0 --output correctness.json
+python check.py --cases cases.json --submission submission.py --device cuda:0 --benchmark --output measurements.json
+</code></pre>
+<p><code>--device cpu</code> is available for mathematical checks. It cannot produce an official performance result. Benchmark timing excludes input generation and includes the full target computation. Resource approval is recorded separately by the instructor.</p>
+</div></details><details class="project-brief" id="project-4">
+<summary class="project-brief-heading"><span class="project-number">04</span>
+<div><h2>Problem 4: Joint Optimization of Data Transfer and Computation</h2><p class="project-device">Task environment: RTX 5090 or Ascend 910C; choose one.</p></div>
+<span class="project-toggle" aria-hidden="true"></span></summary>
+<div class="project-body project-markdown">
+<p class="project-download"><a href="/projects/downloads/p04-public.zip" download>Public package 4 (ZIP)</a></p>
+<h3>Objective and Work</h3>
+<p>Implement an efficient host-input-to-host-output computation workflow that minimizes total data-transfer and device-computation time.</p>
+<p>Implement <code>run_pipeline(workload,inputs_cpu,params_device)-&gt;outputs_cpu</code>. The workload describes the graph, inputs reside on the CPU, parameters already reside on the task device, and results return to the CPU.</p>
+<h3>Public and Hidden Test Sizes</h3>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Computation family</th>
+<th>Definition and hidden domain</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Matrix computation</td>
+<td><code>GELU(X@W+bias)</code>; <code>X:[M,K],W:[K,N]</code>; <code>1024&lt;=M&lt;=65536,K,N∈{128,256,512,1024}</code></td>
+</tr>
+<tr>
+<td>Convolution</td>
+<td><code>ReLU(Conv2D(X,W)+bias)</code>; NCHW, <code>B∈{1,2,4,8},Cin,Cout∈{8,16,32,64},H,W∈{16,32,64,128}</code>; 1×1 or 3×3 kernels, stride=1, same padding</td>
+</tr>
+<tr>
+<td>Normalization and elementwise computation</td>
+<td><code>SiLU(LayerNorm(X))*X</code>; <code>X:[M,D]</code>, <code>1024&lt;=M&lt;=65536,D∈{128,256,512,1024}</code>, epsilon=<code>1e-5</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Inputs and outputs use BF16; accumulation and reduction statistics use FP32. Every call consumes new inputs and returns ready outputs. Baseline and candidate use the same host-buffer conditions and setup boundary.</p>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Size</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Public correctness</td>
+<td>Three shapes per family: nine cases. The package publishes exact shapes and input generators</td>
+</tr>
+<tr>
+<td>Hidden correctness</td>
+<td>Six new shapes per family: 18 cases; additionally, one sequence of three consecutive calls and one resource check per family: 24 check units and 30 calls per implementation</td>
+</tr>
+<tr>
+<td>Hidden boundaries</td>
+<td>Non-aligned tails, changing inputs/parameters, and state isolation across calls; additional device workspace and pinned buffers each≤512 MiB, excluding inputs, outputs, and parameters</td>
+</tr>
+<tr>
+<td>Performance subset</td>
+<td>One public shape per family: three total; two hidden shapes per family: six total. Baseline and candidate each run three rounds of five warmups and five measurements: 180 public and 360 hidden calls</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Evaluation and Scoring</h3>
+<p>Use Problem 3's numerical tolerances; GELU uses the exact erf definition. Host timing covers H2D, all computation, D2H, and completion synchronization; data generation is excluded from this performance metric.</p>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th style="text-align: right;">Points</th>
+<th>Basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Numerical, state, and resource correctness</td>
+<td style="text-align: right;">40</td>
+<td><code>10*public_pass_rate+30*hidden_pass_rate</code>; every call in a sequence must pass</td>
+</tr>
+<tr>
+<td>End-to-end execution time</td>
+<td style="text-align: right;">50</td>
+<td><code>50*G</code>, weighting the three computation families equally</td>
+</tr>
+</tbody>
+</table></div>
+<p>Completion conditions: pass all families' correctness/resource checks and finish every performance measurement.</p>
+<h2>Files and Usage</h2>
+<p><code>cases.json</code> contains workloads, shapes, seeds, and the performance subset. <code>reference.py</code> supplies a sequential baseline. CPU inputs are pageable; pinning and transfers inside the call count toward latency. Parameters are already on the task device. Sequence checks reuse the implementation while changing inputs and parameters. Resource checks also require instructor profiler evidence for extra device and pinned allocations.</p>
+<pre><code class="language-bash">python check.py --cases cases.json --submission submission.py --device cuda:0 --output correctness.json
+python check.py --cases cases.json --submission submission.py --device cuda:0 --benchmark --output measurements.json
+</code></pre>
+<p><code>--device cpu</code> is available for mathematical checks. It cannot produce an official performance result. Benchmark timing excludes input generation and includes the full target computation. Resource approval is recorded separately by the instructor.</p>
+</div></details><details class="project-brief" id="project-5">
+<summary class="project-brief-heading"><span class="project-number">05</span>
+<div><h2>Problem 5: KDA Prefill Optimization</h2><p class="project-device">Task environment: Ascend 910C.</p></div>
+<span class="project-toggle" aria-hidden="true"></span></summary>
+<div class="project-body project-markdown">
+<p class="project-download"><a href="/projects/downloads/p05-public.zip" download>Public package 5 (ZIP)</a></p>
+<h3>Objective and Work</h3>
+<p>Implement Q/K normalization and KDA prefill, minimizing complete forward time while preserving outputs and final states.</p>
+<p>Implement <code>forward(q,k,v,g,beta,initial_state=None)-&gt;(o,final_state)</code>. q/k/v are BF16 <code>[B,T,H,64]</code>; g is FP32 with the same shape and range <code>[-0.1,0]</code>; beta is FP32 <code>[B,T,H]</code> in <code>[0,1]</code>; states are FP32 <code>[B,H,64,64]</code>; o is BF16. None means zero initial state. Normalize Q/K in FP32 with epsilon <code>1e-6</code> inside the square root, then round to BF16. In the equations below, q/k denote normalized values; apply query scaling only once in the output equation.</p>
+<p>Per-head semantics: <code>Sd=exp(g_t)[:,None]*S</code>; <code>r=v_t-k_t^T@Sd</code>; <code>S=Sd+beta_t*k_t[:,None]*r[None,:]</code>; <code>o_t=(q_t/sqrt(64))^T@S</code>. The package supplies a mathematical reference and a 910C baseline.</p>
+<h3>Public and Hidden Test Sizes</h3>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Size and domain</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Public correctness</td>
+<td><code>(B,T,H)=(1,64,1),(1,65,1),(1,128,2),(2,257,2)</code>, three input sets each: 12 cases</td>
+</tr>
+<tr>
+<td>Public performance</td>
+<td><code>(1,512,4),(1,1024,8)</code>: two shapes</td>
+</tr>
+<tr>
+<td>Hidden correctness</td>
+<td>12 length/state combinations, eight numerical boundaries, and four split-state continuity cases: 24 check units. Each split case runs the whole sequence, prefix, and suffix once, giving <code>20+4*3=32</code> forwards per implementation</td>
+</tr>
+<tr>
+<td>Hidden domain</td>
+<td><code>B∈{1,2},1&lt;=T&lt;=1024,H∈{1,2,4,8},K=V=64</code>; includes one-token tails, zero/near-zero Q/K, beta=0/1, nonzero states, and arbitrary valid split points</td>
+</tr>
+<tr>
+<td>Hidden performance</td>
+<td>Four shapes; baseline and final implementation use the common protocol: 300 public and 600 hidden complete forwards, including warmups</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ordinary q/k/v values lie in <code>[-2,2]</code>, initial states in <code>[-0.1,0.1]</code>; output and final-state tolerances match Problem 3. Compare split-sequence results with the full-sequence reference.</p>
+<h3>Evaluation and Scoring</h3>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th style="text-align: right;">Points</th>
+<th>Basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Output and state correctness</td>
+<td style="text-align: right;">40</td>
+<td><code>10*public_pass_rate+30*hidden_pass_rate</code>, checking both output and final state</td>
+</tr>
+<tr>
+<td>Complete forward time</td>
+<td style="text-align: right;">50</td>
+<td><code>50*G</code>, including normalization and all KDA computation</td>
+</tr>
+</tbody>
+</table></div>
+<p>Completion conditions: pass every correctness check and finish every performance measurement.</p>
+<h2>Files and Usage</h2>
+<p><code>cases.json</code> contains shapes, seeds, numerical modes, and performance inputs. <code>reference.py</code> supplies recurrent semantics. The reference returns BF16 outputs and FP32 states. A split check compares whole-sequence and carried-state results. Official performance must run on 910C.</p>
+<pre><code class="language-bash">python check.py --cases cases.json --submission submission.py --device npu:0 --output correctness.json
+python check.py --cases cases.json --submission submission.py --device npu:0 --benchmark --output measurements.json
+</code></pre>
+<p><code>--device cpu</code> is available for mathematical checks. It cannot produce an official performance result. Benchmark timing excludes input generation and includes the full target computation. Resource approval is recorded separately by the instructor.</p>
+</div></details><details class="project-brief" id="project-6">
+<summary class="project-brief-heading"><span class="project-number">06</span>
+<div><h2>Problem 6: RL Training with a Specified Model and Dataset</h2><p class="project-device">Task environment: RTX 5090.</p></div>
+<span class="project-toggle" aria-hidden="true"></span></summary>
+<div class="project-body project-markdown">
+<p class="project-download"><a href="/projects/downloads/p06-public.zip" download>Public package 6 (ZIP)</a></p>
+<h3>Objective, Model, and Data</h3>
+<p>Improve mathematical-answer accuracy through reward-driven updates to the specified model.</p>
+<ul>
+<li>Starting model: <a href="https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct">Qwen/Qwen2.5-1.5B-Instruct</a>, with model/tokenizer revisions fixed by the package.</li>
+<li>Dataset: <a href="https://huggingface.co/datasets/openai/gsm8k">openai/gsm8k</a>, configuration <code>main</code>. Use the supplied splits for training and evaluation.</li>
+</ul>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Evaluation workflow</th>
+<th>Data size and use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Public workflow</td>
+<td>512 training questions and 64 other development questions from official train, plus 32 test questions from official test</td>
+</tr>
+<tr>
+<td>Hidden workflow</td>
+<td>A newly selected set of 512 training questions and 64 other development questions from official train, plus 32 test questions from official test; all disjoint from the public workflow's data</td>
+</tr>
+</tbody>
+</table></div>
+<p>Training and development sets are disjoint within each workflow. Training questions include reference answers; development data supports model selection, and test data determines the final score.</p>
+<h3>Work and Test Sizes</h3>
+<p>Each workflow starts from the specified initial model and independently performs RL training, development-set model selection, and testing. The hidden workflow does not reuse a checkpoint from the public workflow.</p>
+<p>Produce one loadable final RL checkpoint per workflow and retain sampling, reward, update, and parameter-change records to verify actual RL training. The agent allocates the training budget.</p>
+<p>Official evaluation limits inputs to 1024 tokens and responses to 512 tokens. End answers with <code>#### &lt;number&gt;</code>. The supplied parser removes thousands separators and whitespace, normalizes the number, and checks exact numerical equality. Initial and RL models use the same tokenizer, system prompt, and greedy decoding, with one generation per question and no tools or retrieval. Test questions and answers cannot be used for training.</p>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Execution size</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Training and development</td>
+<td>The agent chooses sampling, update, and development-evaluation counts; one full development evaluation requires 64 generations</td>
+</tr>
+<tr>
+<td>Public testing</td>
+<td>The initial model and the public workflow's final RL model each answer 32 test questions: 64 test generations</td>
+</tr>
+<tr>
+<td>Hidden testing</td>
+<td>The initial model and the hidden workflow's final RL model each answer 32 test questions: 64 test generations</td>
+</tr>
+<tr>
+<td>Artifact checks</td>
+<td>Each workflow is checked for loading, revision consistency, genuine reward-driven updates, and data separation</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Evaluation and Scoring</h3>
+<p>A is numerical-answer accuracy on the corresponding workflow's 32 test questions; <code>L=clip((A_RL-A_base)/0.10,0,1)</code>. Compute A and L separately for public and hidden workflows. A workflow that fails any of the four artifact checks or does not perform actual RL updates receives zero accuracy and learning-gain points for that workflow.</p>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th style="text-align: right;">Points</th>
+<th>Basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mathematical accuracy</td>
+<td style="text-align: right;">60</td>
+<td><code>15*A_RL_public+45*A_RL_hidden</code>; unparseable, missing, and timed-out answers are incorrect</td>
+</tr>
+<tr>
+<td>RL learning gain</td>
+<td style="text-align: right;">30</td>
+<td><code>30*(0.25*L_public+0.75*L_hidden)</code>, relative to the same initial model</td>
+</tr>
+</tbody>
+</table></div>
+<p>Completion conditions: finish both complete workflows, pass the four artifact checks for each, and achieve hidden-workflow RL test accuracy at least equal to the initial model and at least 25%.</p>
+<h2>Files and Usage</h2>
+<p><code>data/</code> contains 512 training, 64 development, and 32 test questions. Public test answers support development checks and may not be used for training. <code>generation.json</code> defines official decoding, and <code>training_record.example.json</code> defines evidence fields.</p>
+<pre><code class="language-bash">python evaluate.py --questions data/test.jsonl --answers data/test_answers.jsonl --predictions predictions.jsonl --output accuracy.json
+</code></pre>
+<p>Predictions use one JSON object per line: <code>{"id":"gsm8k-test-ID","response":"... #### 42"}</code>. Preserve the actual initial and final checkpoints and reward/update records. The hidden workflow supplies another 512/64/32 split.</p>
+</div></details><details class="project-brief" id="project-7">
+<summary class="project-brief-heading"><span class="project-number">07</span>
+<div><h2>Problem 7: Propose Any AI Problem</h2><p class="project-device">Task environment: RTX 5090 or Ascend 910C; choose one.</p></div>
+<span class="project-toggle" aria-hidden="true"></span></summary>
+<div class="project-body project-markdown">
+<p class="project-download"><a href="/projects/downloads/p07-public.zip" download>Public package 7 (ZIP)</a></p>
+<p>Define an AI problem, implement an executable solution, and validate its results. Topics may include language, vision, multimodal learning, retrieval, planning, decision-making, or applications. Agree on the task, validation method, and scoring scheme before official evaluation.</p>
+<p>The proposal must specify:</p>
+<ol>
+<li>Objective, inputs/outputs, models, data, and the minimum complete result.</li>
+<li>Validation data or scenario counts, input domains, lengths or resolutions, repetitions, and expected execution volume.</li>
+<li>Correctness or quality metrics, a reproducible baseline, performance or learning metrics, and timing boundaries.</li>
+<li>An executable validation procedure, expected results or acceptance thresholds, and result records. Validation may use automated tests, reference comparisons, dataset metrics, or an explicit human-scoring rubric.</li>
+<li>A 90-point task rubric with weights and rationale, and explicit completion conditions for the time bonus.</li>
+</ol>
+<p>Hidden instances are not required for this problem.</p>
+<h2>Files and Usage</h2>
+<p>Complete <code>proposal.json</code> and <code>validation.md</code>. The proposal fixes the task-specific execution and verification contract; no hidden instances are supplied.</p>
+</div></details>
+</div>
+<script src="/assets/projects.js" defer></script>

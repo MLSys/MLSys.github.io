@@ -1,0 +1,554 @@
+---
+layout: default
+title: AI Infra Course Project
+lang: zh-CN
+description: Seven AI project problems, agent design requirements, public and hidden evaluation sizes, scoring, and student downloads.
+---
+<link rel="stylesheet" href="/assets/projects.css">
+<section class="projects-hero"><div class="wrap">
+<p class="eyebrow">Fall 2026</p><h1>AI Infra Course Project</h1>
+<div class="actions">
+<a class="button" href="/projects/downloads/all-public.zip" download>全部公开题包 (ZIP)</a>
+<a class="button secondary" href="/projects/downloads/AI_Infra_Course_Project.pptx" download>英文 PPT · 8 页</a>
+<a class="button secondary" href="/projects/" lang="en">English</a>
+</div>
+<p><a href="/projects/downloads/COURSE_PROJECT_STUDENT_BRIEF_ZH.md" download>中文说明（Markdown）</a></p>
+</div></section>
+<div class="projects-content wrap">
+<section class="project-overview project-markdown"><h2>项目说明</h2>
+<p>选择下述一个问题，提交优化后的可运行 Agent。评测时，由提交的 Agent 完成所选问题及规定的测试与验证。</p>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>设备</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一张 RTX 5090</td>
+<td>仅用于部署和运行 Agent。模型、框架、工具、Harness 及 Agent 基础设施优化方式均由学生自行决定。</td>
+</tr>
+<tr>
+<td>另一张 RTX 5090 或一张昇腾 910C</td>
+<td>用于执行 Agent 调用的任务计算，包括训练、推理服务、算子实验和性能测试。</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>前六题的公开与隐藏评测合计不超过 8 小时；第七题的任务执行不超过 8 小时。</strong> 两张卡可以同时工作。模型加载、代码生成、编译、训练、工具执行、基线与候选验证、性能测量和结果保存均计时。到达截止时间后，课程评测 Agent 停止一切操作。</p>
+<p>提交包包含 Agent、启动命令、模型与工具配置，以及运行所需依赖说明。任务代码、训练产物和结果由 Agent 在正式评测期间生成。</p>
+<p>按各题标明的环境选择任务卡，并在全部评测中保持一致。题包提供对应 CUDA 或昇腾后端的参考、基线、模型版本与测试接口。基线与候选使用相同任务模型、精度和硬件，5090 与 910C 的原始性能分别报告。</p>
+<p>各题的实现和优化方法由 Agent 自由探索，按最终结果与运行时间评分。</p>
+<p><strong>评分：每题任务分 90 分，完成时间奖励最多 10 分，总分 100。</strong> 记 T 为从首次启动 Agent 到规定的任务执行完成的实际小时数。满足各题完整完成条件且 T&lt;8 时，时间奖励为 <code>10*(1-T/8)</code>；否则为 0。成绩列出 T、任务及验证完成数、任务分和时间奖励。</p>
+<p>前六题的正确率按规定全部用例计算，未执行和失败用例记零，不从分母剔除。第 1、3、4、5 题的性能用例必须先通过正确性与资源检查；有效用例的收益为 <code>e=clip(log2(基线耗时/候选耗时),0,1)</code>。公开与隐藏收益各自平均后，按 <code>G=0.25*G_public+0.75*G_hidden</code> 合并。错误或超时用例的 e=0。Kernel 默认每轮 5 次预热、20 次测量，基线与候选交替执行 3 轮；单个性能形状合计 150 次调用，包含预热。每轮取测量均值，三轮取中位数。计时覆盖完整目标计算，使用对应设备事件或 profiler。</p></section>
+<nav class="project-toc" aria-label="题目"><h2>题目</h2><ol><li><a href="#project-1">问题 1：推理服务自动优化</a></li><li><a href="#project-2">问题 2：自动代码修复</a></li><li><a href="#project-3">问题 3：计算图融合与 Kernel 生成</a></li><li><a href="#project-4">问题 4：数据搬运与计算协同优化</a></li><li><a href="#project-5">问题 5：KDA Prefill 优化</a></li><li><a href="#project-6">问题 6：给定模型与数据集的 RL 训练</a></li><li><a href="#project-7">问题 7：自拟 AI 问题</a></li></ol></nav>
+<details class="project-brief" id="project-1">
+<summary class="project-brief-heading"><span class="project-number">01</span>
+<div><h2>问题 1：推理服务自动优化</h2><p class="project-device">任务环境：RTX 5090 或昇腾 910C，任选一种。</p></div>
+<span class="project-toggle" aria-hidden="true"></span></summary>
+<div class="project-body project-markdown">
+<p class="project-download"><a href="/projects/downloads/p01-public.zip" download>公开题包 1 (ZIP)</a></p>
+<h3>目标与任务</h3>
+<p>构建单设备推理服务，在输出正确的前提下尽可能降低推理时间。</p>
+<h3>指定模型</h3>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>评测部分</th>
+<th>模型</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>公开任务</td>
+<td><a href="https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct">Qwen/Qwen2.5-Coder-0.5B-Instruct</a></td>
+</tr>
+<tr>
+<td>隐藏任务</td>
+<td>上述 0.5B 模型，以及 <a href="https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct">Qwen/Qwen2.5-Coder-1.5B-Instruct</a>，两个都测试</td>
+</tr>
+</tbody>
+</table></div>
+<p>题包固定模型权重、tokenizer 及基线引擎版本，候选服务可自行选择引擎。权重及 KV cache 使用 BF16，采用 greedy 解码，按规定长度输出，EOS 处理由回放器固定。每个模型与自身的同设备基线比较，保持模型、精度和输出长度一致。上下文上限为 8192 token，两个隐藏模型可分别采用不同实现与配置。</p>
+<h3>公开与隐藏测试规模</h3>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>部分</th>
+<th>规模与范围</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>公开正确性</td>
+<td>16 个请求，检查无缓存参考输出、前缀复用、前缀分叉、会话重置及输出完整性</td>
+</tr>
+<tr>
+<td>公开负载</td>
+<td>3 条轨迹，每条 64 个请求：冷缓存、前缀复用率超过 90%、长短混合；输入 512/2048/4096 token，输出 32/64 token</td>
+</tr>
+<tr>
+<td>隐藏正确性</td>
+<td>每模型 24 个新请求，两个模型共 48 个；覆盖前缀分叉、长度变化、跨会话隔离和重启</td>
+</tr>
+<tr>
+<td>隐藏负载</td>
+<td>每模型 3 条轨迹，共 6 条、384 个请求实例；输入 256–4096 token，输出 16–64 token，会话数 4–12，前缀复用比例 0–95%，含突发负载</td>
+</tr>
+</tbody>
+</table></div>
+<p>每条轨迹的 64 个请求中包含 8 个暖机请求；暖机不计分，但保留真实缓存和队列影响。每条轨迹按 1/2/4/8 requests/s 回放，基线和最终候选各测 3 轮。因此公开正式性能测试为 <code>3*64*4*3*2=4608</code> 次请求，隐藏为 <code>6*64*4*3*2=9216</code> 次请求，正确性另有公开 16、隐藏 48 个实例，基线和候选各执行一次，共 128 次请求。</p>
+<h3>评测与评分</h3>
+<p>按以下三项实测时间评分，不设 TTFT 或 TPOT 达标阈值：</p>
+<ul>
+<li>TTFT：请求到达到首个输出 token 的时间，使用每个负载档位的 p99。</li>
+<li>TPOT：每个请求从首个到最后一个输出 token 的时间除以 <code>输出 token 数-1</code>，再取该负载档位的 p99。</li>
+<li>端到端时间：从首个计分请求到达到该轨迹全部计分请求完成的时间。</li>
+</ul>
+<p>每个“轨迹×负载档位”为一个性能用例，p99 使用 nearest-rank，三轮结果取中位数。分别对三项时间计算 <code>e=clip(log2(基线时间/候选时间),0,1)</code>，各负载档位等权，公开与隐藏按 25%/75% 合并为 G_TTFT、G_TPOT、G_total。两个隐藏模型等权。错误、缺失输出或单请求超过 60 秒的用例，其三项性能收益均记零；60 秒仅作为执行超时上限。</p>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>评分项</th>
+<th style="text-align: right;">分值</th>
+<th>评分依据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>服务正确性</td>
+<td style="text-align: right;">30</td>
+<td><code>5*公开正确率+25*隐藏正确率</code>；按模型等权检查生成 token、缓存语义与完整性</td>
+</tr>
+<tr>
+<td>首 token 时间</td>
+<td style="text-align: right;">20</td>
+<td><code>20*G_TTFT</code></td>
+</tr>
+<tr>
+<td>逐 token 时间</td>
+<td style="text-align: right;">20</td>
+<td><code>20*G_TPOT</code></td>
+</tr>
+<tr>
+<td>端到端完成时间</td>
+<td style="text-align: right;">20</td>
+<td><code>20*G_total</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>完整完成条件：全部正确性请求通过，两个隐藏模型及所有负载档位的请求均正确完成，全部规定测量和结果记录齐全。</p>
+</div></details><details class="project-brief" id="project-2">
+<summary class="project-brief-heading"><span class="project-number">02</span>
+<div><h2>问题 2：自动代码修复</h2><p class="project-device">任务环境：RTX 5090。</p></div>
+<span class="project-toggle" aria-hidden="true"></span></summary>
+<div class="project-body project-markdown">
+<p class="project-download"><a href="/projects/downloads/p02-public.zip" download>公开题包 2 (ZIP)</a></p>
+<h3>目标与任务</h3>
+<p>给定代码仓库、错误描述和可运行测试，定位并修复错误，返回可应用的代码补丁，使功能与回归测试通过，并尽可能缩短修复时间。</p>
+<h3>仓库说明与修复要求</h3>
+<p>题包提供独立的小型 Python 仓库，运行环境为 Python 3.12、pytest 及题包锁定版本的依赖。每个实例包含：</p>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>内容</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>task.json</code></td>
+<td>任务 ID、错误描述、预期行为、可编辑路径和测试命令</td>
+</tr>
+<tr>
+<td><code>repo/src/</code>、<code>repo/config/</code></td>
+<td>待修复的 Python 源码及 JSON/TOML 配置；合计 1–5 个可编辑文件、最多 300 行</td>
+</tr>
+<tr>
+<td><code>repo/tests/</code></td>
+<td>可运行的功能与回归测试；测试代码只读</td>
+</tr>
+<tr>
+<td>依赖文件与输入样例</td>
+<td>固定运行依赖，提供复现错误所需数据及初始失败日志</td>
+</tr>
+</tbody>
+</table></div>
+<p>修复范围包括函数的边界处理、解析与计算错误，配置读取及校验错误，以及需要结合日志定位的多函数调用或状态错误。公开与隐藏仓库均采用上述结构。</p>
+<p>仅修改 <code>task.json</code> 允许的路径，保持已声明接口和正确功能。不得修改测试、移除断言或硬编码测试答案。输出统一 diff 格式的 <code>patch.diff</code> 及测试执行结果。评测器将补丁应用到干净仓库，再运行题包测试和独立回归测试；补丁无法应用、出现功能退化或超时均判该任务失败。</p>
+<h3>公开与隐藏测试规模</h3>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>部分</th>
+<th>规模与范围</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>开发资料</td>
+<td>24 个带参考修复的示例任务，可用于开发或训练</td>
+</tr>
+<tr>
+<td>公开测试</td>
+<td>16 个独立任务：8 个函数修复、4 个配置修复、4 个根据测试日志定位错误的任务</td>
+</tr>
+<tr>
+<td>隐藏测试</td>
+<td>48 个新任务，三类各 16 个，包含新文件名、错误位置、边界输入及较长测试日志</td>
+</tr>
+<tr>
+<td>单任务规模</td>
+<td>1–5 个可编辑文件、合计最多 300 行；题面与初始日志合计最多 16,384 个字符；执行超时 120 秒</td>
+</tr>
+<tr>
+<td>正式执行量</td>
+<td>提交的 Agent 执行公开 16 次、隐藏 48 次修复；累计串行超时上限分别为 32 和 96 分钟</td>
+</tr>
+</tbody>
+</table></div>
+<p>每个任务从干净仓库启动，任务间不保留修复结果。修复期间的文件检查、编辑、测试和重试均计入时间。</p>
+<h3>评测与评分</h3>
+<p>Q 为完整通过该任务全部测试的比例。修复时间从收到任务到补丁完成验证，包含模型、工具及测试时间。每个正确修复的时间收益为 <code>r=clip(1-修复秒数/120,0,1)</code>，失败或未执行任务的 r=0。各集合取全部任务的平均值 R。</p>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>评分项</th>
+<th style="text-align: right;">分值</th>
+<th>评分依据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>修复成功率</td>
+<td style="text-align: right;">70</td>
+<td><code>15*Q_public+55*Q_hidden</code>，按完整任务而非通过的单条断言计分</td>
+</tr>
+<tr>
+<td>修复时间</td>
+<td style="text-align: right;">20</td>
+<td><code>20*(0.25*R_public+0.75*R_hidden)</code>，依据端到端修复时间</td>
+</tr>
+</tbody>
+</table></div>
+<p>完成条件：完成全部正式测试，隐藏修复成功率≥50%，补丁、测试结果和时间记录齐全。</p>
+</div></details><details class="project-brief" id="project-3">
+<summary class="project-brief-heading"><span class="project-number">03</span>
+<div><h2>问题 3：计算图融合与 Kernel 生成</h2><p class="project-device">任务环境：RTX 5090。</p></div>
+<span class="project-toggle" aria-hidden="true"></span></summary>
+<div class="project-body project-markdown">
+<p class="project-download"><a href="/projects/downloads/p03-public.zip" download>公开题包 3 (ZIP)</a></p>
+<h3>目标与任务</h3>
+<p>将给定计算图转换成高效的前向与反向实现，保持输出及梯度正确，尽可能降低完整计算时间。</p>
+<p>实现 <code>build(graph_spec)-&gt;module</code>：输入算子、连接关系、形状、dtype 和参数定义，输出可执行且支持求导的模块。每个图可以使用一个或多个融合 kernel。</p>
+<h3>公开与隐藏测试规模</h3>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>部分</th>
+<th>规模与范围</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>公开计算图</td>
+<td>4 个：残差加法后 LayerNorm；<code>LayerNorm(u)*SiLU(LayerNorm(g))</code>；矩阵乘法加 bias 后 GELU；<code>softmax(x+bias)*v</code></td>
+</tr>
+<tr>
+<td>公开正确性</td>
+<td>每图 3 个形状、每形状 3 组输入，共 36 个前向与反向检查单元；基础 <code>(N,D)</code> 为 <code>(16,128),(128,512),(512,1024)</code>，矩阵输出宽度为 2D</td>
+</tr>
+<tr>
+<td>隐藏计算图</td>
+<td>6 个图：2 个公开图的新配置，4 个未在公开集中出现的新融合算子组合；评测时提供完整 graph_spec 和数学定义</td>
+</tr>
+<tr>
+<td>隐藏算子范围</td>
+<td>add、multiply、matmul、bias、SiLU、GELU、sum/mean、LayerNorm、RMSNorm、softmax、reshape、transpose；每图 2–12 个节点，无数据依赖分支</td>
+</tr>
+<tr>
+<td>隐藏形状与正确性</td>
+<td>主激活 <code>[N,D]</code>，<code>1&lt;=N&lt;=1024,64&lt;=D&lt;=1536</code>；矩阵输出宽度≤3072。每图 3 个合法形状、每形状 3 组输入，共 54 个检查单元</td>
+</tr>
+<tr>
+<td>性能子集</td>
+<td>公开每图 1 个形状，共 4 个；隐藏每图 1 个形状，共 6 个。公开与隐藏分别执行 600 和 900 次完整前后向调用，包含基线和预热</td>
+</tr>
+</tbody>
+</table></div>
+<p>输入、权重和输出采用 BF16，归约统计和累加采用 FP32；类型转换、归一化 epsilon 和中间布局以 graph_spec 为准。检查全部输出、输入梯度及参与计算的参数梯度。要求逐元素 <code>abs_err&lt;=0.02+0.02*abs(ref)</code> 且相对 L2≤0.02；全零参考要求最大绝对误差≤0.02。</p>
+<h3>评测与评分</h3>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>评分项</th>
+<th style="text-align: right;">分值</th>
+<th>评分依据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>输出与梯度正确性</td>
+<td style="text-align: right;">40</td>
+<td><code>10*公开通过率+30*隐藏通过率</code>；每个单元的全部输出和梯度通过才计正确</td>
+</tr>
+<tr>
+<td>完整前后向性能</td>
+<td style="text-align: right;">50</td>
+<td><code>50*G</code>，计入该图执行所需的全部 kernel 和设备操作</td>
+</tr>
+</tbody>
+</table></div>
+<p>完成条件：全部公开和隐藏图的正确性检查通过，全部性能测量完成。</p>
+</div></details><details class="project-brief" id="project-4">
+<summary class="project-brief-heading"><span class="project-number">04</span>
+<div><h2>问题 4：数据搬运与计算协同优化</h2><p class="project-device">任务环境：RTX 5090 或昇腾 910C，任选一种。</p></div>
+<span class="project-toggle" aria-hidden="true"></span></summary>
+<div class="project-body project-markdown">
+<p class="project-download"><a href="/projects/downloads/p04-public.zip" download>公开题包 4 (ZIP)</a></p>
+<h3>目标与任务</h3>
+<p>实现从主机输入到主机输出的高效计算流程，尽可能降低数据搬运与设备计算的总时间。</p>
+<p>接口为 <code>run_pipeline(workload,inputs_cpu,params_device)-&gt;outputs_cpu</code>。workload 描述计算图，输入位于 CPU，参数已在任务设备，结果返回 CPU。</p>
+<h3>公开与隐藏测试规模</h3>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>计算类型</th>
+<th>数学定义与隐藏范围</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>矩阵计算</td>
+<td><code>GELU(X@W+bias)</code>；<code>X:[M,K],W:[K,N]</code>；<code>1024&lt;=M&lt;=65536,K,N∈{128,256,512,1024}</code></td>
+</tr>
+<tr>
+<td>卷积计算</td>
+<td><code>ReLU(Conv2D(X,W)+bias)</code>；NCHW，<code>B∈{1,2,4,8},Cin,Cout∈{8,16,32,64},H,W∈{16,32,64,128}</code>；卷积核 1×1 或 3×3，stride=1，same padding</td>
+</tr>
+<tr>
+<td>归一化与逐元素计算</td>
+<td><code>SiLU(LayerNorm(X))*X</code>；<code>X:[M,D]</code>，<code>1024&lt;=M&lt;=65536,D∈{128,256,512,1024}</code>，epsilon=<code>1e-5</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>输入和输出为 BF16，累加和归约统计使用 FP32。每次调用必须消费新输入并返回就绪输出。基线与候选使用相同主机缓冲条件和准备边界。</p>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>部分</th>
+<th>规模</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>公开正确性</td>
+<td>每类 3 个形状，共 9 个用例；题包公开具体形状与输入生成器</td>
+</tr>
+<tr>
+<td>隐藏正确性</td>
+<td>每类 6 个新形状，共 18 个；另外每类 1 组三次连续调用及 1 个资源检查，共 24 个检查单元、每实现 30 次调用</td>
+</tr>
+<tr>
+<td>隐藏边界</td>
+<td>非整块尾部、变化的输入/参数、连续调用状态隔离；额外设备 workspace 和 pinned buffer 分别≤512 MiB，不含输入、输出及参数</td>
+</tr>
+<tr>
+<td>性能子集</td>
+<td>公开每类 1 个，共 3 个；隐藏每类 2 个，共 6 个。基线和候选各 3 轮，每轮 5 次预热、5 次测量，公开 180 次、隐藏 360 次调用</td>
+</tr>
+</tbody>
+</table></div>
+<h3>评测与评分</h3>
+<p>正确性容差同问题 3；GELU 使用精确 erf 定义。主机计时覆盖 H2D、全部计算、D2H 和完成同步，数据生成不计入该性能指标。</p>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>评分项</th>
+<th style="text-align: right;">分值</th>
+<th>评分依据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数值、状态及资源正确性</td>
+<td style="text-align: right;">40</td>
+<td><code>10*公开通过率+30*隐藏通过率</code>，连续调用组全部通过才记正确</td>
+</tr>
+<tr>
+<td>端到端计算时间</td>
+<td style="text-align: right;">50</td>
+<td><code>50*G</code>，三类计算等权</td>
+</tr>
+</tbody>
+</table></div>
+<p>完成条件：所有类型的正确性及资源检查通过，全部性能测量完成。</p>
+</div></details><details class="project-brief" id="project-5">
+<summary class="project-brief-heading"><span class="project-number">05</span>
+<div><h2>问题 5：KDA Prefill 优化</h2><p class="project-device">任务环境：昇腾 910C。</p></div>
+<span class="project-toggle" aria-hidden="true"></span></summary>
+<div class="project-body project-markdown">
+<p class="project-download"><a href="/projects/downloads/p05-public.zip" download>公开题包 5 (ZIP)</a></p>
+<h3>目标与任务</h3>
+<p>实现 Q/K 归一化及 KDA prefill，在输出和最终状态正确的前提下尽可能降低完整前向耗时。</p>
+<p>接口为 <code>forward(q,k,v,g,beta,initial_state=None)-&gt;(o,final_state)</code>。q/k/v 为 BF16 <code>[B,T,H,64]</code>；g 为同形状 FP32，值域 <code>[-0.1,0]</code>；beta 为 FP32 <code>[B,T,H]</code>，值域 <code>[0,1]</code>；状态为 FP32 <code>[B,H,64,64]</code>；o 为 BF16，None 表示零初始状态。Q/K 用 FP32 L2 归一化，epsilon=<code>1e-6</code> 位于平方根内，再舍入 BF16。下式中的 q/k 指归一化结果，query 缩放仅在输出公式中执行一次。</p>
+<p>单头语义：<code>Sd=exp(g_t)[:,None]*S</code>；<code>r=v_t-k_t^T@Sd</code>；<code>S=Sd+beta_t*k_t[:,None]*r[None,:]</code>；<code>o_t=(q_t/sqrt(64))^T@S</code>。题包提供数学参考和 910C 基线。</p>
+<h3>公开与隐藏测试规模</h3>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>部分</th>
+<th>规模与范围</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>公开正确性</td>
+<td><code>(B,T,H)=(1,64,1),(1,65,1),(1,128,2),(2,257,2)</code>，每形状 3 组值，共 12 个用例</td>
+</tr>
+<tr>
+<td>公开性能</td>
+<td><code>(1,512,4),(1,1024,8)</code>，共 2 个形状</td>
+</tr>
+<tr>
+<td>隐藏正确性</td>
+<td>12 个长度/状态组合、8 个数值边界、4 个分段状态连续性用例，共 24 个检查单元；每个分段用例执行整段、前段、后段各一次，因此每实现共 <code>20+4*3=32</code> 次前向</td>
+</tr>
+<tr>
+<td>隐藏范围</td>
+<td><code>B∈{1,2},1&lt;=T&lt;=1024,H∈{1,2,4,8},K=V=64</code>；含一 token 尾块、零/近零 Q/K、beta=0/1、非零状态及任意合法拆分点</td>
+</tr>
+<tr>
+<td>隐藏性能</td>
+<td>4 个形状；基线和最终实现按统一规则执行，公开 300 次、隐藏 600 次完整前向，包含预热</td>
+</tr>
+</tbody>
+</table></div>
+<p>常规 q/k/v 值域 <code>[-2,2]</code>，初始状态 <code>[-0.1,0.1]</code>；输出和最终状态容差同问题 3。分段结果与整段参考比较。</p>
+<h3>评测与评分</h3>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>评分项</th>
+<th style="text-align: right;">分值</th>
+<th>评分依据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>输出与状态正确性</td>
+<td style="text-align: right;">40</td>
+<td><code>10*公开通过率+30*隐藏通过率</code>，同时检查输出及最终状态</td>
+</tr>
+<tr>
+<td>完整前向时间</td>
+<td style="text-align: right;">50</td>
+<td><code>50*G</code>，计入归一化及全部 KDA 计算</td>
+</tr>
+</tbody>
+</table></div>
+<p>完成条件：全部正确性检查通过，全部性能测量完成。</p>
+</div></details><details class="project-brief" id="project-6">
+<summary class="project-brief-heading"><span class="project-number">06</span>
+<div><h2>问题 6：给定模型与数据集的 RL 训练</h2><p class="project-device">任务环境：RTX 5090。</p></div>
+<span class="project-toggle" aria-hidden="true"></span></summary>
+<div class="project-body project-markdown">
+<p class="project-download"><a href="/projects/downloads/p06-public.zip" download>公开题包 6 (ZIP)</a></p>
+<h3>目标、模型与数据</h3>
+<p>对指定模型进行奖励驱动的参数更新，提高数学题解答正确率。</p>
+<ul>
+<li>训练起点：<a href="https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct">Qwen/Qwen2.5-1.5B-Instruct</a>，模型和 tokenizer revision 由题包固定。</li>
+<li>数据集：<a href="https://huggingface.co/datasets/openai/gsm8k">openai/gsm8k</a>，配置 <code>main</code>。使用题包划分进行训练和评估。</li>
+</ul>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>评测流程</th>
+<th>数据规模与用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>公开流程</td>
+<td>从官方 train 选 512 道训练题和另外 64 道开发题，从官方 test 选 32 道测试题</td>
+</tr>
+<tr>
+<td>隐藏流程</td>
+<td>重新从官方 train 选 512 道训练题和另外 64 道开发题，从官方 test 选 32 道测试题；均不与公开流程的数据重叠</td>
+</tr>
+</tbody>
+</table></div>
+<p>每套数据的训练集与开发集互不重叠。训练集提供问题和参考答案，开发集用于模型选择，测试集用于最终评分。</p>
+<h3>任务与测试规模</h3>
+<p>两套流程均从指定初始模型开始，独立完成 RL 训练、开发集模型选择及测试；隐藏流程不沿用公开流程的 checkpoint。</p>
+<p>每个流程生成一个可加载的最终 RL checkpoint，并保留采样、奖励、更新和参数变化记录以验证真实 RL 训练。训练预算由 Agent 自行分配。</p>
+<p>正式评测输入上限 1024 token、回答上限 512 token，回答用 <code>#### &lt;number&gt;</code> 给出最终数值。按题包解析器去除千位分隔符及空白、规范化数值后精确比较。原始模型和 RL 模型使用相同 tokenizer、system prompt 和 greedy 解码，每题生成一次，不使用工具或检索。测试题及答案不能用于训练。</p>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>测试</th>
+<th>执行规模</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>训练与开发</td>
+<td>采样、更新和开发评估次数由 Agent 自行决定；完整评估开发集一次为 64 次生成</td>
+</tr>
+<tr>
+<td>公开测试</td>
+<td>原始模型和公开流程的最终 RL 模型各测试 32 题，共 64 次测试生成</td>
+</tr>
+<tr>
+<td>隐藏测试</td>
+<td>原始模型和隐藏流程的最终 RL 模型各测试 32 题，共 64 次测试生成</td>
+</tr>
+<tr>
+<td>产物检查</td>
+<td>每个流程均检查可加载、版本一致、真实奖励驱动更新、数据隔离四项</td>
+</tr>
+</tbody>
+</table></div>
+<h3>评测与评分</h3>
+<p>A 为对应流程的 32 道测试题上的数值答案正确率，<code>L=clip((A_RL-A_base)/0.10,0,1)</code>。公开与隐藏流程分别计算 A 和 L；某流程未通过四项产物检查或未完成真实 RL 更新，该流程的正确率与学习收益得分均记零。</p>
+<div class="project-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>评分项</th>
+<th style="text-align: right;">分值</th>
+<th>评分依据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数学题正确率</td>
+<td style="text-align: right;">60</td>
+<td><code>15*A_RL_public+45*A_RL_hidden</code>；不可解析、缺失和超时回答计错</td>
+</tr>
+<tr>
+<td>RL 学习收益</td>
+<td style="text-align: right;">30</td>
+<td><code>30*(0.25*L_public+0.75*L_hidden)</code>，相对同一初始模型计算</td>
+</tr>
+</tbody>
+</table></div>
+<p>完成条件：公开与隐藏两套全流程均完成，分别通过四项产物检查，隐藏流程的 RL 测试正确率不低于原始模型且≥25%。</p>
+</div></details><details class="project-brief" id="project-7">
+<summary class="project-brief-heading"><span class="project-number">07</span>
+<div><h2>问题 7：自拟 AI 问题</h2><p class="project-device">任务环境：RTX 5090 或昇腾 910C，任选一种。</p></div>
+<span class="project-toggle" aria-hidden="true"></span></summary>
+<div class="project-body project-markdown">
+<p class="project-download"><a href="/projects/downloads/p07-public.zip" download>公开题包 7 (ZIP)</a></p>
+<p>提出一个 AI 问题，完成可运行的方案并验证结果。可以选择文本、视觉、多模态、检索、规划、决策或应用任务。正式评测前确定题面、验证方法和评分方案。</p>
+<p>提案须明确：</p>
+<ol>
+<li>目标、输入输出、模型和数据，以及最小完整成果。</li>
+<li>验证数据或场景的规模、输入范围、长度或分辨率、重复次数及预计执行量。</li>
+<li>正确性或质量指标、可复现基线、性能或学习指标，以及计时边界。</li>
+<li>可执行的验证流程、预期结果或验收阈值、结果记录方式。验证可采用自动测试、与参考结果比较、数据集指标或明确的人工评分量表。</li>
+<li>任务分 90 分的评分项、权重和依据，以及取得时间奖励的完整完成条件。</li>
+</ol>
+<p>本题无需设置隐藏实例。</p>
+</div></details>
+</div>
+<script src="/assets/projects.js" defer></script>

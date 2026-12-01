@@ -1,0 +1,31 @@
+/* Course-project content; keep all rules scoped to the project pages. */
+.project-overview { padding: 0 0 2rem; }
+.project-markdown { overflow-wrap: anywhere; }
+.project-markdown h2 { margin: 0 0 1.2rem; font-size: 2rem; }
+.project-markdown h3 { margin: 2rem 0 .7rem; font-size: 1.15rem; letter-spacing: normal; text-transform: none; }
+.project-markdown p { margin: .9rem 0; max-width: none; }
+.project-markdown li { margin: .55rem 0; }
+.project-markdown code { font-family: ui-monospace, Consolas, monospace; font-size: .88em; background: #eef3f8; padding: .1em .25em; border-radius: .2rem; }
+.project-markdown pre { overflow-x: auto; padding: 1rem; background: #eef3f8; border: 1px solid var(--line); border-radius: .4rem; }
+.project-markdown pre code { padding: 0; background: none; }
+.project-table { max-width: 100%; overflow-x: auto; margin: 1.2rem 0; }
+.project-table table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.project-table th, .project-table td { padding: .7rem .8rem; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+.project-table th { background: #1c476c; color: white; }
+.project-table tr:nth-child(even) { background: #f2f6fa; }
+.project-device { margin: .7rem 0 0; color: var(--muted); font-size: .95rem; }
+.project-download a { font-weight: 700; }
+.project-toc { display: block; padding: 1.5rem 0; border-block: 1px solid var(--line); }
+.project-toc h2 { margin: 0 0 .8rem; }
+.project-toc ol { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .7rem 2rem; }
+.project-toc a { text-decoration-thickness: 1px; text-underline-offset: .2em; }
+.project-brief { scroll-margin-top: 6rem; }
+.project-body { padding-bottom: 2rem; }
+html[lang="zh-CN"] .project-toggle::before { content: "展开 +"; }
+html[lang="zh-CN"] .project-brief[open] .project-toggle::before { content: "收起 −"; }
+@media (max-width: 760px) {
+  .project-toc ol { grid-template-columns: 1fr; }
+  .project-brief { scroll-margin-top: 10rem; }
+  .project-table table { min-width: 32rem; }
+  .projects-hero h1 { font-size: clamp(2.4rem, 9vw, 4rem); }
+}
