@@ -68,7 +68,7 @@ By the end of the course, students will be able to:
 | 10 | LLM Inference | Lecture | [LLM Inference Systems A–Z: Performance Optimization](/lectures/week-10/Lecture10_Inference_Optimization.pdf) |
 | 11 | LLM Inference | In-class Hackathon | Agentic LLM-inference Infrastructure Development and Optimization |
 | 12 | Agentic Workloads | Lecture | [Agentic Systems](/lectures/week-12/Agentic_Systems_Lecture.pdf) |
-| 13 | Agentic Workloads | In-class Hackathon | Agentic Workload Infrastructure Development and Optimization |
+| 13 | Course Review | Lecture | [From One GPU to Ten Thousand Cards](/lectures/week-13/From_One_GPU_to_Ten_Thousand_Cards.pdf) |
 | 14 | Course Final Project | Poster Day | [Final Course Project: poster session and submission](/projects/) |
 
 ## Assessment {#assessment}
