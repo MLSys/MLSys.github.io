@@ -1,0 +1,62 @@
+---
+layout: default
+title: Final Project Posters
+description: Submit your individual AI Infrastructure project poster for printing.
+permalink: /posters/
+---
+<link rel="stylesheet" href="/posters/posters.css">
+<section class="projects-hero poster-hero">
+  <div class="wrap">
+    <p class="eyebrow">Machine Learning Systems · Fall 2026</p>
+    <h1>Final Project Posters</h1>
+    <p class="lead">Upload your individual project poster for the course staff to print.</p>
+  </div>
+</section>
+<div class="wrap poster-layout">
+  <section class="poster-form" aria-labelledby="poster-heading">
+    <h2 id="poster-heading" tabindex="-1">Submission details</h2>
+    <noscript>Enable JavaScript to upload your PDF and receive a submission receipt.</noscript>
+    <form id="poster-form" method="post">
+      <fieldset id="poster-fields">
+        <div class="poster-pair">
+          <label>Full name<input id="student-name" autocomplete="name" maxlength="60" required placeholder="Name as it appears on your poster"></label>
+          <label>Student ID<input id="student-id" autocomplete="off" maxlength="40" required placeholder="Your course student ID"></label>
+        </div>
+        <label>Project title<input id="poster-title" maxlength="160" required placeholder="Title as printed on your poster"></label>
+        <label id="class-field">Class code<input id="class-code" autocomplete="off" spellcheck="false" maxlength="100" placeholder="Enter the code from your TA"></label>
+        <div class="file-heading"><label for="poster-file">Poster file</label><span>PDF · Up to 50 MB</span></div>
+        <label class="file-drop" id="file-drop">
+          <input id="poster-file" type="file" accept="application/pdf,.pdf" aria-label="Choose a poster PDF">
+          <strong id="file-name">Choose a PDF</strong><span id="file-hint">or drag and drop it here</span>
+        </label>
+        <details id="replace-poster">
+          <summary>Replace a previous submission</summary>
+          <label>Edit code<input id="edit-code" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Enter the edit code from your receipt"></label>
+        </details>
+      </fieldset>
+      <p id="form-error" role="alert" hidden></p>
+      <div id="upload-state" role="status" hidden><progress id="upload-progress" max="100" value="0"></progress> <span id="upload-label"></span></div>
+      <button id="submit-poster" class="button" type="submit" disabled>Submit poster</button>
+      <p class="poster-note">Only course staff can access the print list and poster files.</p>
+    </form>
+    <div id="poster-receipt" hidden>
+      <p>Your PDF is on the print list. Save your edit code if you need to submit a newer version.</p>
+      <div class="receipt-record"><strong id="receipt-title"></strong><span id="receipt-student"></span><span id="receipt-version"></span></div>
+      <label>Edit code<input id="receipt-code" readonly aria-label="Your edit code"></label>
+      <div class="receipt-actions">
+        <button id="copy-code" class="button" type="button">Copy edit code</button>
+        <button id="revise-poster" class="button secondary" type="button">Replace poster</button>
+      </div>
+      <p id="copy-result" role="status"></p>
+    </div>
+  </section>
+  <aside class="poster-info" aria-label="Poster session details">
+    <h2>Poster session</h2>
+    <time datetime="2026-12-16">Wednesday, 16 December 2026</time>
+    <p><a href="/projects/">Read the final project brief</a></p>
+    <h3>Updating your poster</h3>
+    <p>Keep the edit code on your receipt. Use it with your student ID to replace your PDF. The TA will print the latest version.</p>
+    <p><a href="https://mlsys-2026-poster-day.auralfluke64.chatgpt.site/admin" referrerpolicy="no-referrer">TA dashboard</a></p>
+  </aside>
+</div>
+<script type="module" src="/posters/submit.js"></script>
