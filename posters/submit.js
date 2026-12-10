@@ -1,5 +1,4 @@
-// Students upload to the HTTPS collection service. The private station retrieves accepted PDFs.
-const endpoint = "https://mlsys-2026-poster-day.auralfluke64.chatgpt.site/api/posters";
+const stationRecord = "https://raw.githubusercontent.com/chengzhiwei0930-spec/mlsys-poster-intake-2026/main/endpoint.json";
 const byId = id => document.getElementById(id);
 const form = byId("poster-form");
 const fields = byId("poster-fields");
@@ -77,10 +76,18 @@ function setProgress(percent) {
   byId("upload-progress").value = percent;
   byId("upload-label").textContent = percent === 100 ? "Checking and saving your PDF…" : "Uploading " + percent + "%";
 }
-function sendFile(pdf, info, classCode, editCode) {
+async function sendFile(pdf, info, classCode, editCode) {
+  // The station publishes its current HTTPS address when its connection restarts.
+  // No student information is sent when reading the public address.
+  const address = await fetch(stationRecord + "?t=" + Date.now(), { cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" });
+  if (!address.ok) throw new Error("Could not reach the poster service. Please try again.");
+  const { origin } = await address.json();
+  if (typeof origin !== "string" || !/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(origin)) {
+    throw new Error("The poster service is reconnecting. Please try again shortly.");
+  }
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", endpoint);
+    xhr.open("POST", origin + "/api/posters");
     xhr.withCredentials = false;
     xhr.setRequestHeader("Content-Type", "application/pdf");
     xhr.setRequestHeader("X-Poster-Info", encodeURIComponent(JSON.stringify(info)));
