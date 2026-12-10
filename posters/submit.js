@@ -1,4 +1,5 @@
-const stationRecord = "https://raw.githubusercontent.com/chengzhiwei0930-spec/mlsys-poster-intake-2026/main/endpoint.json";
+const stationRecord = "https://chengzhiwei0930-spec.github.io/mlsys-poster-intake-2026/endpoint.json";
+const latestStationRecord = "https://api.github.com/repos/chengzhiwei0930-spec/mlsys-poster-intake-2026/contents/endpoint.json?ref=main";
 const byId = id => document.getElementById(id);
 const form = byId("poster-form");
 const fields = byId("poster-fields");
@@ -76,15 +77,31 @@ function setProgress(percent) {
   byId("upload-progress").value = percent;
   byId("upload-label").textContent = percent === 100 ? "Checking and saving your PDF…" : "Uploading " + percent + "%";
 }
-async function sendFile(pdf, info, classCode, editCode) {
-  // The station publishes its current HTTPS address when its connection restarts.
-  // No student information is sent when reading the public address.
-  const address = await fetch(stationRecord + "?t=" + Date.now(), { cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" });
-  if (!address.ok) throw new Error("Could not reach the poster service. Please try again.");
-  const { origin } = await address.json();
-  if (typeof origin !== "string" || !/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(origin)) {
-    throw new Error("The poster service is reconnecting. Please try again shortly.");
+async function publicJson(url, headers) {
+  const response = await fetch(url, { headers, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(8000) });
+  if (!response.ok) throw new Error("Service unavailable");
+  return response.json();
+}
+async function findStation() {
+  // GitHub Pages can briefly cache the previous address after a reconnection.
+  // Check reachability before sending any student details or PDF bytes.
+  const stamp = Date.now();
+  const sources = [
+    [stationRecord + "?t=" + stamp, {}],
+    [latestStationRecord + "&t=" + stamp, { Accept: "application/vnd.github.raw+json" }]
+  ];
+  for (const [url, headers] of sources) {
+    try {
+      const { origin } = await publicJson(url, headers);
+      if (typeof origin !== "string" || !/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(origin)) continue;
+      const status = await publicJson(origin + "/api/posters/status");
+      if (status.course === "mlsys-posters-fall-2026") return origin;
+    } catch { /* A freshly published address may already be available. */ }
   }
+  throw new Error("The poster service is reconnecting. Keep this page open and try again shortly.");
+}
+async function sendFile(pdf, info, classCode, editCode) {
+  const origin = await findStation();
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", origin + "/api/posters");
