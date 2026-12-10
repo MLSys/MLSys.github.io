@@ -1,5 +1,5 @@
-// The receiver accepts uploads only. PDFs stay on the teaching assistant's machine.
-const endpoint = "https://slai.taile9cc3b.ts.net:8443/api/posters";
+// Students upload to the HTTPS collection service. The private station retrieves accepted PDFs.
+const endpoint = "https://mlsys-2026-poster-day.auralfluke64.chatgpt.site/api/posters";
 const byId = id => document.getElementById(id);
 const form = byId("poster-form");
 const fields = byId("poster-fields");
