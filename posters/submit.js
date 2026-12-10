@@ -10,6 +10,8 @@ const drop = byId("file-drop");
 const updatePanel = byId("replace-poster");
 const classInput = byId("class-code");
 const editInput = byId("edit-code");
+const maxPdfMB = Number(byId("max-pdf-mb").textContent);
+const maxPdfBytes = maxPdfMB * 1_000_000;
 let file = null;
 let uploading = false;
 let lastCode = "";
@@ -35,16 +37,16 @@ function useClassLink() {
   classInput.required = !code;
 }
 function sizeLabel(bytes) {
-  return bytes < 1024 * 1024 ? Math.max(1, Math.round(bytes / 1024)) + " KB" : (bytes / 1024 / 1024).toFixed(1) + " MB";
+  return bytes < 1_000_000 ? Math.max(1, Math.round(bytes / 1000)) + " KB" : (bytes / 1_000_000).toFixed(1) + " MB";
 }
 function selectFile(next) {
   file = null;
   showError("");
-  if (next && /\.pdf$/i.test(next.name) && next.size > 0 && next.size <= 50 * 1024 * 1024) {
+  if (next && /\.pdf$/i.test(next.name) && next.size > 0 && next.size <= maxPdfBytes) {
     file = next;
   } else if (next) {
     picker.value = "";
-    showError("Choose a PDF no larger than 50 MB.");
+    showError("Choose a PDF no larger than " + maxPdfMB + " MB.");
   }
   byId("file-name").textContent = file ? file.name : "Choose a PDF";
   byId("file-hint").textContent = file ? sizeLabel(file.size) + " · Choose another file" : "or drag and drop it here";
@@ -79,8 +81,7 @@ function sendFile(pdf, info, classCode, editCode) {
 }
 function showReceipt(poster, code) {
   lastCode = code;
-  byId("receipt-title").textContent = poster.title;
-  byId("receipt-student").textContent = poster.studentName + " · " + poster.studentId;
+  byId("receipt-student").textContent = "Student ID " + poster.studentId;
   const time = new Intl.DateTimeFormat("en-GB", {month:"short", day:"numeric", hour:"2-digit", minute:"2-digit", timeZone:"Asia/Shanghai"}).format(new Date(poster.updatedAt));
   byId("receipt-version").textContent = "Version " + poster.version + " · " + sizeLabel(poster.size) + " · " + time + " (Beijing time)";
   byId("receipt-code").value = code;
@@ -113,12 +114,10 @@ form.addEventListener("submit", async e => {
   showError("");
   const info = {
     studentId: byId("student-id").value.trim().normalize("NFKC").toUpperCase(),
-    studentName: byId("student-name").value.trim(),
-    title: byId("poster-title").value.trim(),
   };
   const classCode = classInput.value.trim();
   if (!classCode) { byId("class-field").hidden = false; classInput.focus(); return showError("Enter the class code from your TA."); }
-  if (!file) { picker.focus(); return showError("Choose the PDF you would like to print."); }
+  if (!file) { picker.focus(); return showError("Choose your poster PDF."); }
   const key = "edit." + info.studentId;
   let code = updatePanel.open ? editInput.value.trim().toLowerCase() : (pendingCodes.get(key) || stored(key));
   if (!code && !updatePanel.open) code = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2,"0")).join("");
@@ -151,7 +150,7 @@ byId("copy-code").addEventListener("click", async () => {
 byId("revise-poster").addEventListener("click", () => {
   byId("poster-receipt").hidden = true;
   form.hidden = false;
-  byId("poster-heading").textContent = "Submission details";
+  byId("poster-heading").textContent = "Submit your poster";
   updatePanel.open = true;
   editInput.value = lastCode;
   picker.value = "";
