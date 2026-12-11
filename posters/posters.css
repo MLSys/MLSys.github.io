@@ -35,6 +35,10 @@
 .poster-closed {padding:.75rem 1rem;border-left:4px solid var(--accent);background:var(--accent-soft)}
 #submit-poster {margin-top:.35rem}
 #poster-receipt {margin-top:1.6rem}
-#poster-receipt h3 {margin:0;color:#126553;font-size:1.1rem}
+.receipt-specs dd {min-width:0;overflow-wrap:anywhere}
+.receipt-actions {display:flex;flex-wrap:wrap;gap:.6rem}
+.receipt-record[data-status="review"] {border-color:#b47b28;background:#fff6e8}
+.receipt-record[data-status="superseded"] {border-color:#718097;background:#f2f4f8}
+#receipt-message:empty {display:none}
 
 @media(max-width:540px){.poster-specs{gap:.75rem}.poster-specs > div{grid-template-columns:1fr;gap:.1rem}}

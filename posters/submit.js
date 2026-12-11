@@ -7,6 +7,7 @@ const button = byId("submit-poster");
 const picker = byId("poster-file");
 const drop = byId("file-drop");
 const studentInput = byId("student-id");
+const nameInput = byId("full-name");
 const deadline = Date.parse(byId("poster-deadline").dateTime);
 const maxPdfMB = Number(byId("max-pdf-mb").textContent);
 const maxPdfBytes = maxPdfMB * 1_000_000;
@@ -14,6 +15,8 @@ let file = null;
 let uploading = false;
 let closed = false;
 let deadlineTimer;
+let activeReceipt = null;
+let receiptRequest = 0;
 
 function syncDeadline(forceClosed = false) {
   window.clearTimeout(deadlineTimer);
@@ -67,19 +70,19 @@ async function findStation() {
       const { origin } = await publicJson(url, headers);
       if (typeof origin !== "string" || !/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(origin)) continue;
       const status = await publicJson(origin + "/api/posters/status");
-      if (status.course === "mlsys-posters-fall-2026") return origin;
+      if (status.course === "mlsys-posters-fall-2026" && status.privateReceipts) return origin;
     } catch { /* A freshly published address may already be available. */ }
   }
   throw new Error("The poster service is reconnecting. Keep this page open and try again shortly.");
 }
-async function sendFile(pdf, studentId) {
+async function sendFile(pdf, studentId, fullName) {
   const origin = await findStation();
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", origin + "/api/posters");
     xhr.withCredentials = false;
     xhr.setRequestHeader("Content-Type", "application/pdf");
-    xhr.setRequestHeader("X-Poster-Info", encodeURIComponent(JSON.stringify({studentId})));
+    xhr.setRequestHeader("X-Poster-Info", encodeURIComponent(JSON.stringify({studentId, fullName, fileName:pdf.name})));
     xhr.setRequestHeader("X-Poster-Size", String(pdf.size));
     xhr.timeout = 10 * 60 * 1000;
     xhr.responseType = "json";
@@ -95,19 +98,152 @@ async function sendFile(pdf, studentId) {
     xhr.send(pdf);
   });
 }
-function showReceipt(poster) {
-  byId("receipt-student").textContent = "Student ID " + poster.studentId;
-  const time = new Intl.DateTimeFormat("en-GB", {month:"short", day:"numeric", hour:"2-digit", minute:"2-digit", second:"2-digit", timeZone:"Asia/Shanghai"}).format(new Date(poster.updatedAt));
-  byId("receipt-version").textContent = "Version " + poster.version + " · " + sizeLabel(poster.size) + " · " + time + " (Beijing time)";
+function beijingTime(value) {
+  const format = new Intl.DateTimeFormat("en-GB", {year:"numeric", month:"short", day:"numeric", hour:"2-digit", minute:"2-digit", second:"2-digit", timeZone:"Asia/Shanghai"});
+  return format.format(new Date(value)) + " (Beijing time)";
+}
+const receiptStates = {
+  selected: ["Selected for printing", "This is the PDF currently selected for printing."],
+  superseded: ["Not selected for printing", "A different version is selected. Use that version’s receipt to view its PDF."],
+  review: ["Awaiting staff review", "Your file is saved. Check the student ID and name below. If either is incorrect, submit again before the deadline."]
+};
+function receiptUrl(token) {
+  const url = new URL(location.href);
+  url.search = "";
+  url.hash = "receipt=" + token;
+  return url.href;
+}
+function showReceipt(poster, token, title = "Poster received") {
+  const [status, note] = receiptStates[poster.status];
+  activeReceipt = {poster, token, checkedAt:new Date()};
+  byId("receipt-heading").textContent = title;
+  byId("receipt-message").textContent = "";
+  byId("receipt-status").textContent = status;
+  byId("receipt-status").parentElement.dataset.status = poster.status;
+  byId("receipt-status-note").textContent = note;
+  byId("receipt-student").textContent = poster.fullName + " · " + poster.studentId;
+  byId("receipt-filename").textContent = poster.fileName;
+  byId("receipt-version").textContent = String(poster.version) + " · " + sizeLabel(poster.size);
+  byId("receipt-time").textContent = beijingTime(poster.updatedAt);
+  byId("receipt-link").href = receiptUrl(token);
+  byId("receipt-details").hidden = false;
+  byId("receipt-retry").hidden = true;
   byId("poster-receipt").hidden = false;
   byId("receipt-heading").focus();
 }
 
+async function privateResponse(token, pdf = false) {
+  const origin = await findStation();
+  const response = await fetch(origin + "/api/posters/receipt" + (pdf ? "/pdf" : ""), {
+    headers:{Authorization:"Bearer " + token}, cache:"no-store", credentials:"omit", referrerPolicy:"no-referrer",
+    signal:AbortSignal.timeout(pdf ? 600000 : 20000)
+  });
+  if (response.status === 404) throw new Error("This receipt link is invalid. Open the link in your saved receipt.");
+  if (!response.ok) throw new Error("Your receipt is temporarily unavailable. Please try again.");
+  return response;
+}
+async function openPrivateReceipt() {
+  const request = ++receiptRequest;
+  const isReceipt = location.hash.startsWith("#receipt=");
+  byId("poster-intake").hidden = isReceipt;
+  document.querySelector(".poster-hero").hidden = isReceipt;
+  byId("receipt-return").hidden = !isReceipt;
+  byId("receipt-return").querySelector("a").href = location.pathname;
+  if (!isReceipt) {
+    activeReceipt = null;
+    byId("poster-receipt").hidden = true;
+    return;
+  }
+  const token = location.hash.slice("#receipt=".length);
+  activeReceipt = null;
+  byId("receipt-details").hidden = true;
+  byId("receipt-retry").hidden = true;
+  byId("poster-receipt").hidden = false;
+  byId("receipt-heading").textContent = "Poster receipt";
+  byId("receipt-message").textContent = "Checking the current print status…";
+  try {
+    if (!/^[A-Za-z0-9_-]{43}$/.test(token)) throw new Error("This receipt link is incomplete. Open the link in your saved receipt.");
+    const response = await privateResponse(token);
+    const {poster} = await response.json();
+    if (request === receiptRequest) showReceipt(poster, token, "Poster receipt");
+  } catch (error) {
+    if (request !== receiptRequest) return;
+    byId("receipt-message").textContent = error.message;
+    byId("receipt-retry").hidden = false;
+  }
+}
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+function saveReceipt() {
+  if (!activeReceipt) return;
+  const {poster, token, checkedAt} = activeReceipt;
+  const doc = document.implementation.createHTMLDocument("Course Project Poster Receipt");
+  const meta = doc.createElement("meta");
+  meta.setAttribute("charset", "utf-8");
+  doc.head.prepend(meta);
+  function line(tag, text) {
+    const element = doc.createElement(tag);
+    element.textContent = text;
+    doc.body.append(element);
+    return element;
+  }
+  line("h1", "Course Project Poster Receipt");
+  line("p", poster.fullName + " · Student ID " + poster.studentId);
+  line("p", poster.fileName + " · Version " + poster.version + " · " + sizeLabel(poster.size));
+  line("p", "Received " + beijingTime(poster.updatedAt));
+  line("p", receiptStates[poster.status][0] + " as of " + beijingTime(checkedAt));
+  const link = line("a", "Check current print status and download this PDF");
+  link.href = receiptUrl(token);
+  link.rel = "noreferrer";
+  line("p", "Keep this receipt private. Anyone with the link can download this version.");
+  downloadBlob(new Blob(["<!doctype html>\n", doc.documentElement.outerHTML], {type:"text/html;charset=utf-8"}),
+               "poster-receipt-" + poster.studentId + "-v" + poster.version + ".html");
+}
+byId("download-receipt").addEventListener("click", saveReceipt);
+byId("download-pdf").addEventListener("click", async () => {
+  if (!activeReceipt) return;
+  const {poster, token} = activeReceipt;
+  const download = byId("download-pdf");
+  download.disabled = true;
+  byId("receipt-message").textContent = "Downloading your PDF…";
+  try {
+    const response = await privateResponse(token, true);
+    const blob = await response.blob();
+    if (blob.size !== poster.size) throw new Error("The download was incomplete. Try again.");
+    downloadBlob(blob, poster.fileName);
+    byId("receipt-message").textContent = "";
+  } catch (error) {
+    byId("receipt-message").textContent = error.message;
+  } finally {
+    download.disabled = false;
+  }
+});
+byId("receipt-retry").addEventListener("click", openPrivateReceipt);
+byId("receipt-link").addEventListener("click", event => {
+  if (event.currentTarget.href === location.href) {
+    event.preventDefault();
+    openPrivateReceipt();
+  }
+});
+window.addEventListener("hashchange", openPrivateReceipt);
+window.addEventListener("pageshow", event => {
+  if (event.persisted && location.hash.startsWith("#receipt=")) openPrivateReceipt();
+});
+
 if (location.hash.startsWith("#k=")) history.replaceState(history.state, "", location.pathname + location.search);
+openPrivateReceipt();
 syncDeadline();
 window.addEventListener("pageshow", () => syncDeadline());
 document.addEventListener("visibilitychange", () => { if (!document.hidden) syncDeadline(); });
-studentInput.addEventListener("input", () => {
+form.addEventListener("input", () => {
   byId("poster-receipt").hidden = true;
   showError("");
 });
@@ -128,16 +264,18 @@ form.addEventListener("submit", async e => {
   showError("");
   const studentId = studentInput.value.trim().normalize("NFKC").toUpperCase();
   if (!studentId) { studentInput.focus(); return showError("Enter your student ID."); }
+  const fullName = nameInput.value.trim();
+  if (!fullName) { nameInput.focus(); return showError("Enter your full name."); }
   if (!file) { picker.focus(); return showError("Choose your poster PDF."); }
   uploading = true;
   fields.disabled = button.disabled = true;
   byId("upload-state").hidden = false;
   setProgress(0);
   try {
-    const poster = await sendFile(file, studentId);
+    const poster = await sendFile(file, studentId, fullName);
     picker.value = "";
     selectFile(null);
-    showReceipt(poster);
+    showReceipt(poster, poster.receiptToken);
   } catch (err) {
     if (err.status === 410) syncDeadline(true);
     showError(err.message || "The upload did not finish. Please try again.");
