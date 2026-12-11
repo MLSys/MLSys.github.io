@@ -24,8 +24,11 @@
 .receipt-record span {color:var(--muted);font-size:.93rem}
 @media(max-width:760px){.poster-hero{padding:2.4rem 0 2rem}.poster-layout{padding:2rem 0 3rem}}
 @media(max-width:500px){#submit-poster{width:100%}}
-.poster-template {display:flex;align-items:center;flex-wrap:wrap;gap:.55rem 1rem;margin-top:1.2rem}
-.poster-template span,.submission-note,#receipt-note {font-size:.94rem;color:var(--muted)}
+.poster-specs {display:grid;gap:.5rem;margin:1.35rem 0 1.1rem}
+.poster-specs > div {display:grid;grid-template-columns:9rem minmax(0,1fr);gap:.75rem}
+.poster-specs dt {font-weight:700;white-space:nowrap}
+.poster-specs dd {margin:0}
+.submission-note,#receipt-note {font-size:.94rem;color:var(--muted)}
 .poster-form h2 {margin-bottom:.65rem}
 .poster-deadline {margin:0}
 .deadline-label {display:block;font-size:.91rem;color:var(--muted);font-weight:600}
@@ -37,4 +40,4 @@
 #poster-receipt label {margin-bottom:0}
 #receipt-note {margin:.3rem 0 0}
 
-.template-note {color:var(--muted);font-size:.96rem;margin:.65rem 0 0}
+@media(max-width:540px){.poster-specs{gap:.75rem}.poster-specs > div{grid-template-columns:1fr;gap:.1rem}}
