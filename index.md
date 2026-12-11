@@ -21,7 +21,7 @@ description: A hands-on Machine Learning Systems course on GPU/NPU architecture,
 
 ## Final project announced {#final-project}
 
-Prof. Chen has announced the final course project. Choose one of six industry research topics or propose your own. For a self-proposed topic, email Professor Chen and cc Professors Xu and Shang by **Friday, 4 December**, and obtain written approval from the instructors. Leaderboards for the six industry topics will go live on **5–6 December**. Submit your project by **6:30 pm on 16 December**; the poster session is also on **16 December**.
+Prof. Chen has announced the final course project. Choose one of six industry research topics or propose your own. For a self-proposed topic, email Professor Chen and cc Professors Xu and Shang by **Friday, 4 December**, and obtain written approval from the instructors. Leaderboards for the six industry topics will go live on **5–6 December**. [Poster presentations](/projects/#course-project-posters) take place on **Tuesday, 15 December**. Submit your project by **6:30 pm on 16 December**.
 
 [Read the final project requirements and download the materials](/projects/).
 
