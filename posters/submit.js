@@ -142,7 +142,7 @@ async function privateResponse(token, pdf = false) {
   const origin = await findStation();
   const response = await fetch(origin + "/api/posters/receipt" + (pdf ? "/pdf" : ""), {
     headers:{Authorization:"Bearer " + token}, cache:"no-store", credentials:"omit", referrerPolicy:"no-referrer",
-    signal:AbortSignal.timeout(pdf ? 600000 : 20000)
+    ...(pdf ? {} : {signal:AbortSignal.timeout(20000)})
   });
   if (response.status === 404) throw new Error("This receipt link is invalid. Open the link in your saved receipt.");
   if (!response.ok) throw new Error("Your receipt is temporarily unavailable. Please try again.");
@@ -224,7 +224,17 @@ byId("download-pdf").addEventListener("click", async () => {
   byId("receipt-message").textContent = "Downloading your PDF…";
   try {
     const response = await privateResponse(token, true);
-    const blob = await response.blob();
+    let received = 0, percent = -1;
+    const progress = new TransformStream({
+      transform(chunk, controller) {
+        received += chunk.byteLength;
+        const next = Math.floor(received * 100 / poster.size);
+        if (next !== percent) byId("receipt-message").textContent = "Downloading your PDF… " + next + "%";
+        percent = next;
+        controller.enqueue(chunk);
+      }
+    });
+    const blob = await new Response(response.body.pipeThrough(progress), {headers:{"Content-Type":"application/pdf"}}).blob();
     if (blob.size !== poster.size) throw new Error("The download was incomplete. Try again.");
     downloadBlob(blob, poster.fileName);
     byId("receipt-message").textContent = "";
