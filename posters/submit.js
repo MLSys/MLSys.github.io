@@ -7,9 +7,6 @@ const button = byId("submit-poster");
 const picker = byId("poster-file");
 const drop = byId("file-drop");
 const studentInput = byId("student-id");
-const receiptField = byId("receipt-field");
-const classInput = byId("class-code");
-const codeInput = byId("previous-code");
 const deadline = Date.parse(byId("poster-deadline").dateTime);
 const maxPdfMB = Number(byId("max-pdf-mb").textContent);
 const maxPdfBytes = maxPdfMB * 1_000_000;
@@ -17,27 +14,7 @@ let file = null;
 let uploading = false;
 let closed = false;
 let deadlineTimer;
-const pendingCodes = new Map();
 
-function stored(key) {
-  try { return sessionStorage.getItem("mlsys.posters." + key) || ""; }
-  catch { return ""; }
-}
-function remember(key, value) {
-  try { sessionStorage.setItem("mlsys.posters." + key, value); }
-  catch { /* The receipt can also be saved manually. */ }
-}
-function getCode(id) {
-  const key = "mlsys.posters.edit." + id;
-  let saved = "";
-  try { saved = localStorage.getItem(key) || ""; } catch { /* Use the tab copy. */ }
-  return pendingCodes.get(id) || saved || stored("edit." + id);
-}
-function saveCode(id, code) {
-  pendingCodes.set(id, code);
-  remember("edit." + id, code);
-  try { localStorage.setItem("mlsys.posters.edit." + id, code); } catch { /* The receipt also contains the code. */ }
-}
 function syncDeadline(forceClosed = false) {
   window.clearTimeout(deadlineTimer);
   const remaining = deadline - Date.now();
@@ -52,18 +29,13 @@ function showError(message) {
   error.textContent = message;
   error.hidden = !message;
 }
-function useClassLink() {
-  const code = new URLSearchParams(location.hash.slice(1)).get("k") || stored("class");
-  classInput.value = code;
-  byId("class-field").hidden = Boolean(code);
-  classInput.required = !code;
-}
 function sizeLabel(bytes) {
   return bytes < 1_000_000 ? Math.max(1, Math.round(bytes / 1000)) + " KB" : (bytes / 1_000_000).toFixed(1) + " MB";
 }
 function selectFile(next) {
   file = null;
   showError("");
+  if (next) byId("poster-receipt").hidden = true;
   if (next && /\.pdf$/i.test(next.name) && next.size > 0 && next.size <= maxPdfBytes) {
     file = next;
   } else if (next) {
@@ -100,16 +72,14 @@ async function findStation() {
   }
   throw new Error("The poster service is reconnecting. Keep this page open and try again shortly.");
 }
-async function sendFile(pdf, info, classCode, editCode) {
+async function sendFile(pdf, studentId) {
   const origin = await findStation();
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", origin + "/api/posters");
     xhr.withCredentials = false;
     xhr.setRequestHeader("Content-Type", "application/pdf");
-    xhr.setRequestHeader("X-Poster-Info", encodeURIComponent(JSON.stringify(info)));
-    xhr.setRequestHeader("X-Poster-Class", classCode);
-    xhr.setRequestHeader("X-Poster-Edit", editCode);
+    xhr.setRequestHeader("X-Poster-Info", encodeURIComponent(JSON.stringify({studentId})));
     xhr.setRequestHeader("X-Poster-Size", String(pdf.size));
     xhr.timeout = 10 * 60 * 1000;
     xhr.responseType = "json";
@@ -125,25 +95,19 @@ async function sendFile(pdf, info, classCode, editCode) {
     xhr.send(pdf);
   });
 }
-function showReceipt(poster, code) {
+function showReceipt(poster) {
   byId("receipt-student").textContent = "Student ID " + poster.studentId;
   const time = new Intl.DateTimeFormat("en-GB", {month:"short", day:"numeric", hour:"2-digit", minute:"2-digit", second:"2-digit", timeZone:"Asia/Shanghai"}).format(new Date(poster.updatedAt));
   byId("receipt-version").textContent = "Version " + poster.version + " · " + sizeLabel(poster.size) + " · " + time + " (Beijing time)";
-  byId("receipt-code").value = code;
   byId("poster-receipt").hidden = false;
   byId("receipt-heading").focus();
 }
 
-useClassLink();
+if (location.hash.startsWith("#k=")) history.replaceState(history.state, "", location.pathname + location.search);
 syncDeadline();
-window.addEventListener("hashchange", useClassLink);
 window.addEventListener("pageshow", () => syncDeadline());
 document.addEventListener("visibilitychange", () => { if (!document.hidden) syncDeadline(); });
-byId("receipt-code").addEventListener("focus", e => e.target.select());
 studentInput.addEventListener("input", () => {
-  receiptField.hidden = true;
-  codeInput.required = false;
-  codeInput.value = "";
   byId("poster-receipt").hidden = true;
   showError("");
 });
@@ -163,32 +127,19 @@ form.addEventListener("submit", async e => {
   if (uploading || closed) return;
   showError("");
   const studentId = studentInput.value.trim().normalize("NFKC").toUpperCase();
-  const classCode = classInput.value.trim();
-  if (!classCode) { byId("class-field").hidden = false; classInput.focus(); return showError("Enter the class code from your TA."); }
+  if (!studentId) { studentInput.focus(); return showError("Enter your student ID."); }
   if (!file) { picker.focus(); return showError("Choose your poster PDF."); }
-  const code = receiptField.hidden
-    ? getCode(studentId) || Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2,"0")).join("")
-    : codeInput.value.trim().toLowerCase();
-  if (!/^[a-f0-9]{32}$/.test(code)) return showError("Enter the 32-character code from your receipt.");
-  if (receiptField.hidden) saveCode(studentId, code);
   uploading = true;
   fields.disabled = button.disabled = true;
   byId("upload-state").hidden = false;
   setProgress(0);
   try {
-    const poster = await sendFile(file, {studentId}, classCode, code);
-    saveCode(studentId, code);
-    remember("class", classCode);
-    byId("class-field").hidden = true;
-    receiptField.hidden = true;
-    codeInput.required = classInput.required = false;
-    codeInput.value = picker.value = "";
+    const poster = await sendFile(file, studentId);
+    picker.value = "";
     selectFile(null);
-    showReceipt(poster, code);
+    showReceipt(poster);
   } catch (err) {
     if (err.status === 410) syncDeadline(true);
-    if (err.status === 409) { receiptField.hidden = false; codeInput.required = true; }
-    if (err.status === 403) { byId("class-field").hidden = false; classInput.required = true; }
     showError(err.message || "The upload did not finish. Please try again.");
   } finally {
     uploading = false;

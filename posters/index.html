@@ -12,12 +12,12 @@ permalink: /posters/
     <p class="lead">Poster presentations take place on <time datetime="2026-12-15">Tuesday, December 15, 2026</time>.</p>
     <dl class="poster-specs">
       <div>
-        <dt>Course template</dt>
-        <dd>One editable PowerPoint slide in A0 portrait format (841 mm wide × 1189 mm high).</dd>
+        <dt>Poster size</dt>
+        <dd>A0 portrait (841 × 1189 mm)</dd>
       </div>
       <div>
-        <dt>File to submit</dt>
-        <dd>Export your finished poster as a single-page portrait PDF, up to 100 MB.</dd>
+        <dt>Submission file</dt>
+        <dd>Single-page PDF, up to <span id="max-pdf-mb">100</span> MB</dd>
       </div>
     </dl>
     <a class="button secondary" href="/posters/A0.pptx" download>Download PowerPoint template (.pptx)</a>
@@ -28,14 +28,12 @@ permalink: /posters/
     <h2 id="poster-heading">Submit your poster</h2>
     <p class="poster-deadline"><span class="deadline-label">Submission deadline</span> <time id="poster-deadline" datetime="2026-12-13T13:00:00+08:00"><strong>December 13, 2026, 13:00 (Beijing time)</strong></time></p>
     <p class="poster-closed" id="poster-closed" role="status" hidden>Poster submissions are closed.</p>
-    <noscript>Enable JavaScript to upload your PDF and receive a submission receipt.</noscript>
+    <noscript>Enable JavaScript to submit your poster.</noscript>
     <form id="poster-form" method="post">
-      <p class="submission-note">You can submit again with the same student ID until the deadline. Only your latest successful upload counts.</p>
+      <p class="submission-note">Submitting again with the same student ID replaces the previous PDF.</p>
       <fieldset id="poster-fields" disabled>
         <label>Student ID<input id="student-id" autocomplete="off" spellcheck="false" maxlength="40" required placeholder="Your course student ID"></label>
-        <label id="class-field">Class code<input id="class-code" autocomplete="off" spellcheck="false" maxlength="100" placeholder="Enter the code from your TA"></label>
-        <label id="receipt-field" hidden>Receipt code<input id="previous-code" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Code from your previous receipt"></label>
-        <div class="file-heading"><label for="poster-file">Poster PDF</label><span>One page · Up to <span id="max-pdf-mb">100</span> MB</span></div>
+        <label class="file-heading" for="poster-file">Poster PDF</label>
         <label class="file-drop" id="file-drop">
           <input id="poster-file" type="file" accept="application/pdf,.pdf" aria-label="Choose a poster PDF">
           <strong id="file-name">Choose a PDF</strong><span id="file-hint">or drag and drop it here</span>
@@ -50,9 +48,7 @@ permalink: /posters/
         <h3 id="receipt-heading" tabindex="-1">Poster received</h3>
         <strong id="receipt-student"></strong><span id="receipt-version"></span>
       </div>
-      <label>Receipt code<input id="receipt-code" readonly spellcheck="false" aria-describedby="receipt-note"></label>
-      <p id="receipt-note">Save this code if you want to submit from another browser.</p>
     </section>
   </section>
 </div>
-<script type="module" src="/posters/submit.js?v=station-2"></script>
+<script type="module" src="/posters/submit.js?v=student-id"></script>
