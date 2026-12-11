@@ -117,16 +117,21 @@ function printNote(poster) {
   if (poster.status === "superseded" && poster.selectedVersion) {
     return "Version " + poster.selectedVersion + " is currently selected. Open that version’s receipt to check its PDF.";
   }
+  if (poster.status === "review" && poster.selectedVersion) {
+    return "Version " + poster.selectedVersion + " remains selected for printing. Check the student ID and Chinese name below.";
+  }
   return receiptStates[poster.status][1];
 }
 function showReceipt(poster, token, title = "Poster received") {
   const [status] = receiptStates[poster.status];
-  activeReceipt = {poster, token, checkedAt:new Date()};
+  const checkedAt = poster.checkedAt || new Date();
+  activeReceipt = {poster, token, checkedAt};
   byId("receipt-heading").textContent = title;
   byId("receipt-message").textContent = "";
   byId("receipt-status").textContent = status;
   byId("receipt-status").parentElement.dataset.status = poster.status;
   byId("receipt-status-note").textContent = printNote(poster);
+  byId("receipt-checked").textContent = "Status checked " + beijingTime(checkedAt);
   byId("receipt-student").textContent = poster.fullName + " · " + poster.studentId;
   byId("receipt-filename").textContent = poster.fileName;
   byId("receipt-version").textContent = String(poster.version) + " · " + sizeLabel(poster.size);
@@ -205,9 +210,9 @@ function saveReceipt() {
   line("h1", "Course Project Poster Receipt");
   line("p", poster.fullName + " · Student ID " + poster.studentId);
   line("p", poster.fileName + " · Version " + poster.version + " · " + sizeLabel(poster.size));
-  line("p", "Received " + beijingTime(poster.updatedAt));
-  line("p", receiptStates[poster.status][0] + " as of " + beijingTime(checkedAt));
-  if (poster.status === "superseded") line("p", printNote(poster));
+  line("p", "Submitted at " + beijingTime(poster.updatedAt));
+  line("p", "Print status when checked on " + beijingTime(checkedAt) + " — " + receiptStates[poster.status][0]);
+  if (poster.status !== "selected") line("p", printNote(poster));
   const link = line("a", "Check current print status and download this PDF");
   link.href = receiptUrl(token);
   link.rel = "noreferrer";
@@ -283,7 +288,7 @@ form.addEventListener("submit", async e => {
   const studentId = studentInput.value.trim().normalize("NFKC").toUpperCase();
   if (!studentId) { studentInput.focus(); return showError("Enter your student ID."); }
   const fullName = nameInput.value.trim();
-  if (!fullName) { nameInput.focus(); return showError("Enter your full name."); }
+  if (!/\p{Script=Han}/u.test(fullName)) { nameInput.focus(); return showError("Enter your full name in Chinese characters."); }
   if (!file) { picker.focus(); return showError("Choose your poster PDF."); }
   uploading = true;
   fields.disabled = button.disabled = true;

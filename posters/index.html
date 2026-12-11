@@ -31,10 +31,10 @@ permalink: /posters/
       <p class="poster-closed" id="poster-closed" role="status" hidden>Poster submissions are closed.</p>
       <noscript>Enable JavaScript to submit your poster.</noscript>
       <form id="poster-form" method="post">
-        <p class="submission-note">Use the same student ID and full name when you submit a new version.</p>
+        <p class="submission-note">Use the same student ID and Chinese name for every submission.</p>
         <fieldset id="poster-fields" disabled>
           <label>Student ID<input id="student-id" autocomplete="off" spellcheck="false" maxlength="40" required placeholder="Your course student ID"></label>
-          <label>Full name<input id="full-name" autocomplete="name" maxlength="120" required></label>
+          <label>Full name in Chinese<input id="full-name" autocomplete="name" maxlength="120" spellcheck="false" required></label>
           <label class="file-heading" for="poster-file">Poster PDF</label>
           <label class="file-drop" id="file-drop">
             <input id="poster-file" type="file" accept="application/pdf,.pdf" aria-label="Choose a poster PDF">
@@ -53,12 +53,13 @@ permalink: /posters/
         <div class="receipt-record">
           <strong id="receipt-status"></strong>
           <span id="receipt-status-note"></span>
+          <span id="receipt-checked"></span>
         </div>
         <dl class="poster-specs receipt-specs">
           <div><dt>Submitted file</dt><dd id="receipt-filename"></dd></div>
           <div><dt>Submitted by</dt><dd id="receipt-student"></dd></div>
           <div><dt>Version</dt><dd id="receipt-version"></dd></div>
-          <div><dt>Received</dt><dd id="receipt-time"></dd></div>
+          <div><dt>Submitted at</dt><dd id="receipt-time"></dd></div>
         </dl>
         <div class="receipt-actions">
           <button class="button" type="button" id="download-pdf">Download this PDF</button>
@@ -72,4 +73,4 @@ permalink: /posters/
     </section>
   </div>
 </div>
-<script type="module" src="/posters/submit.js?v=private-receipts-3"></script>
+<script type="module" src="/posters/submit.js?v=chinese-name"></script>
