@@ -113,14 +113,20 @@ function receiptUrl(token) {
   url.hash = "receipt=" + token;
   return url.href;
 }
+function printNote(poster) {
+  if (poster.status === "superseded" && poster.selectedVersion) {
+    return "Version " + poster.selectedVersion + " is currently selected. Open that version’s receipt to check its PDF.";
+  }
+  return receiptStates[poster.status][1];
+}
 function showReceipt(poster, token, title = "Poster received") {
-  const [status, note] = receiptStates[poster.status];
+  const [status] = receiptStates[poster.status];
   activeReceipt = {poster, token, checkedAt:new Date()};
   byId("receipt-heading").textContent = title;
   byId("receipt-message").textContent = "";
   byId("receipt-status").textContent = status;
   byId("receipt-status").parentElement.dataset.status = poster.status;
-  byId("receipt-status-note").textContent = note;
+  byId("receipt-status-note").textContent = printNote(poster);
   byId("receipt-student").textContent = poster.fullName + " · " + poster.studentId;
   byId("receipt-filename").textContent = poster.fileName;
   byId("receipt-version").textContent = String(poster.version) + " · " + sizeLabel(poster.size);
@@ -186,6 +192,7 @@ function saveReceipt() {
   if (!activeReceipt) return;
   const {poster, token, checkedAt} = activeReceipt;
   const doc = document.implementation.createHTMLDocument("Course Project Poster Receipt");
+  doc.documentElement.lang = "en";
   const meta = doc.createElement("meta");
   meta.setAttribute("charset", "utf-8");
   doc.head.prepend(meta);
@@ -200,6 +207,7 @@ function saveReceipt() {
   line("p", poster.fileName + " · Version " + poster.version + " · " + sizeLabel(poster.size));
   line("p", "Received " + beijingTime(poster.updatedAt));
   line("p", receiptStates[poster.status][0] + " as of " + beijingTime(checkedAt));
+  if (poster.status === "superseded") line("p", printNote(poster));
   const link = line("a", "Check current print status and download this PDF");
   link.href = receiptUrl(token);
   link.rel = "noreferrer";
