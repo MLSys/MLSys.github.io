@@ -1,0 +1,68 @@
+---
+layout: default
+title: Course Project Reports
+description: MLSys course project report submission for Fall 2026.
+permalink: /reports/
+---
+<link rel="stylesheet" href="/reports/reports.css?v=noon25">
+<section class="projects-hero report-hero">
+  <div class="wrap">
+    <p class="eyebrow">Machine Learning Systems · Fall 2026</p>
+    <h1 id="report-heading">Course Project Reports</h1>
+    <dl class="report-meta">
+      <dt>Deadline</dt>
+      <dd><time id="report-deadline" datetime="2026-12-20T12:00:00+08:00">Sunday, December 20, 2026 at <strong>12:00 noon (Beijing time)</strong></time></dd>
+      <dt>Format</dt>
+      <dd>ICML · Chinese or English</dd>
+    </dl>
+    <a class="template-link" href="https://media.icml.cc/Conferences/ICML2026/Styles/icml2026.zip">ICML 2026 LaTeX template (.zip)</a>
+  </div>
+</section>
+<div class="wrap report-layout">
+  <div class="report-form">
+    <div id="report-intake">
+      <p class="report-closed" id="report-closed" role="status" hidden>Report submissions are closed.</p>
+      <noscript>Enable JavaScript to submit your report.</noscript>
+      <form id="report-form" method="post" aria-labelledby="report-heading">
+        <fieldset id="report-fields" disabled>
+          <label>Student ID<input id="student-id" autocomplete="off" spellcheck="false" maxlength="40" required></label>
+          <label>Full name in Chinese<input id="full-name" autocomplete="name" maxlength="120" spellcheck="false" required></label>
+          <label class="file-heading" for="report-file">Report PDF <span id="file-limit"><span id="max-pdf-mb">25</span> MB max</span></label>
+          <label class="file-drop" id="file-drop">
+            <input id="report-file" type="file" accept="application/pdf,.pdf" aria-label="Choose a report PDF" aria-describedby="file-limit">
+            <strong id="file-name">Choose file</strong><span id="file-hint">or drag and drop it here</span>
+          </label>
+        </fieldset>
+        <p id="form-error" role="alert" hidden></p>
+        <div id="upload-state" role="status" hidden><progress id="upload-progress" max="100" value="0"></progress> <span id="upload-label"></span></div>
+        <button id="submit-report" class="button" type="submit" disabled>Submit report</button>
+      </form>
+    </div>
+    <section id="report-receipt" aria-labelledby="receipt-heading" hidden>
+      <h2 id="receipt-heading" tabindex="-1">Report received</h2>
+      <p id="receipt-message" role="status"></p>
+      <div id="receipt-details" hidden>
+        <div class="receipt-record">
+          <strong id="receipt-status"></strong>
+          <span id="receipt-status-note"></span>
+          <span id="receipt-checked"></span>
+        </div>
+        <dl class="report-specs receipt-specs">
+          <div><dt>Submitted file</dt><dd id="receipt-filename"></dd></div>
+          <div><dt>Submitted by</dt><dd id="receipt-student"></dd></div>
+          <div><dt>Version</dt><dd id="receipt-version"></dd></div>
+          <div><dt>Submitted at</dt><dd id="receipt-time"></dd></div>
+        </dl>
+        <div class="receipt-actions">
+          <button class="button" type="button" id="download-receipt">Save receipt (.html)</button>
+          <button class="button secondary" type="button" id="download-pdf">Download this PDF</button>
+        </div>
+        <p><a id="receipt-link">Check current version</a></p>
+        <p class="submission-note">Keep this link private. It gives access to your PDF.</p>
+      </div>
+      <button type="button" class="button secondary" id="receipt-retry" hidden>Try again</button>
+      <p id="receipt-return" hidden><a href="./">Back to report submission</a></p>
+    </section>
+  </div>
+</div>
+<script type="module" src="/reports/submit.js?v=noon25"></script>
